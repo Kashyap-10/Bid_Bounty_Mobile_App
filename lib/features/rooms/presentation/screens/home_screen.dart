@@ -5,6 +5,7 @@ import 'package:graveyard/graveyard.dart';
 import '../../../../core/theme/bid_bounty_theme.dart';
 import '../../../../core/theme/bid_bounty_widgets.dart';
 import '../../../auth/presentation/bloc/auth_cubit.dart';
+import '../../../tournaments/presentation/bloc/tournaments_cubit.dart';
 import '../../data/models/room_models.dart';
 import '../bloc/rooms_cubit.dart';
 
@@ -17,6 +18,34 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   bool _fabOpen = false;
+  static bool _didInitialFetch = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _initOnHome());
+  }
+
+  Future<void> _initOnHome() async {
+    final authCubit = context.read<AuthCubit>();
+    final roomsCubit = context.read<RoomsCubit>();
+    final tournamentsCubit = context.read<TournamentsCubit>();
+
+    final hasSession = await authCubit.bootstrapOnStartup();
+    if (!mounted) return;
+    if (!hasSession) {
+      Navigator.pushNamedAndRemoveUntil(context, '/onboarding', (_) => false);
+      return;
+    }
+
+    if (!_didInitialFetch) {
+      _didInitialFetch = true;
+      await Future.wait([
+        roomsCubit.fetchAndCache(),
+        tournamentsCubit.refresh(),
+      ]);
+    }
+  }
 
   Future<void> _onRefresh() async {
     await Future.wait([

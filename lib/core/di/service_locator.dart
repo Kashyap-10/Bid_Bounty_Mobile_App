@@ -27,6 +27,9 @@ class ServiceLocator {
   static late final TournamentRepository tournamentRepository;
   static late final RoomRepository roomRepository;
 
+  /// Optional hook registered by the app shell to wipe caches/cubits on forced 401 logout.
+  static VoidCallback? onForceLogout;
+
   static bool _initialized = false;
 
   static void init() {
@@ -38,6 +41,7 @@ class ServiceLocator {
       envConfig: env,
       tokenStorage: tokenStorage,
       onSessionExpired: () {
+        onForceLogout?.call();
         navigatorKey.currentState
             ?.pushNamedAndRemoveUntil('/login', (_) => false);
       },

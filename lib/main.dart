@@ -30,6 +30,13 @@ Future<void> main() async {
     cache: cache,
   );
 
+  // Ensure forced logout from AuthInterceptor's 401 refresh failure clears all cached state.
+  ServiceLocator.onForceLogout = () {
+    cache.clearAll();
+    roomsCubit.clear();
+    tournamentsCubit.clear();
+  };
+
   runApp(
     FriendsAuctionApp(
       initialRoute: '/splash',
