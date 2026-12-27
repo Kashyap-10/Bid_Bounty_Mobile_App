@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flowbite_icons/flowbite_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -79,6 +81,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Scaffold(
       backgroundColor: t.background,
       body: SafeArea(
+        bottom: !Platform.isIOS,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
           child: Column(
@@ -180,6 +183,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
               const Spacer(),
+
+              const SizedBox(height: 20),
             ],
           ),
         ),

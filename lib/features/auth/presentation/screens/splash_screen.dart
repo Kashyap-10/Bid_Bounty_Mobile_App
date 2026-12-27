@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import '../../../../core/theme/bid_bounty_theme.dart';
 import '../../../../core/theme/bid_bounty_widgets.dart';
@@ -29,6 +31,7 @@ class _SplashScreenState extends State<SplashScreen> {
     return Scaffold(
       backgroundColor: t.background,
       body: SafeArea(
+        bottom: !Platform.isIOS,
         child: SizedBox(
           width: double.infinity,
           child: Column(
@@ -55,6 +58,7 @@ class _SplashScreenState extends State<SplashScreen> {
                 ),
               ),
               const Spacer(),
+              
             ],
           ),
         ),

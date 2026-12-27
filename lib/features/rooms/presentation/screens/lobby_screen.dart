@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flowbite_icons/flowbite_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -132,6 +133,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
     return Scaffold(
       backgroundColor: t.background,
       body: SafeArea(
+        bottom: !Platform.isIOS,
         child: snap == null
             ? Center(
                 child: _error != null
@@ -422,6 +424,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                             ),
                           ),
                   ),
+                  const SizedBox(height: 20),
                 ],
               ),
       ),

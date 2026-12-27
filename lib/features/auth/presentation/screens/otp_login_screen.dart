@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flowbite_icons/flowbite_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -121,6 +122,7 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
     return Scaffold(
       backgroundColor: t.background,
       body: SafeArea(
+        bottom: !Platform.isIOS,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
           child: Column(
@@ -285,6 +287,8 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
                   color: t.textSecondary,
                 ),
               ),
+
+              const SizedBox(height: 20,)
             ],
           ),
         ),

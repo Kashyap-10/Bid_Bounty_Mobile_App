@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flowbite_icons/flowbite_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -101,6 +103,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
     return Scaffold(
       backgroundColor: t.background,
       body: SafeArea(
+        bottom: !Platform.isIOS,
         child: Column(
           children: [
             Padding(
@@ -315,6 +318,8 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                 onPressed: () => _create(selected),
               ),
             ),
+
+            const SizedBox(height: 20,)
           ],
         ),
       ),

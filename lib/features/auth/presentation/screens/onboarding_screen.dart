@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flowbite_icons/flowbite_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:graveyard/graveyard.dart';
@@ -14,6 +16,7 @@ class OnboardingScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: t.background,
       body: SafeArea(
+        bottom: !Platform.isIOS,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
           child: Column(
@@ -118,6 +121,8 @@ class OnboardingScreen extends StatelessWidget {
                 expand: true,
                 onPressed: () => Navigator.pushNamed(context, '/login'),
               ),
+
+              const SizedBox(height: 20),
             ],
           ),
         ),

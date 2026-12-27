@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flowbite_icons/flowbite_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -80,6 +82,7 @@ class _HomeScreenState extends State<HomeScreen> {
       body: Stack(
         children: [
           SafeArea(
+            bottom: !Platform.isIOS,
             child: Column(
               children: [
                 // Top bar
@@ -127,6 +130,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: _buildContent(roomsState),
                   ),
                 ),
+                const SizedBox(height: 20),
               ],
             ),
           ),

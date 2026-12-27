@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flowbite_icons/flowbite_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -69,6 +71,7 @@ class _SquadsScreenState extends State<SquadsScreen> {
     return Scaffold(
       backgroundColor: t.background,
       body: SafeArea(
+        bottom: !Platform.isIOS,
         child: Column(
           children: [
             Padding(
@@ -133,6 +136,7 @@ class _SquadsScreenState extends State<SquadsScreen> {
                           ? _buildMySquad()
                           : _buildAllSquads(),
             ),
+            const SizedBox(height: 20),
           ],
         ),
       ),

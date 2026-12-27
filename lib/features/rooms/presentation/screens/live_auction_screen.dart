@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flowbite_icons/flowbite_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:graveyard/graveyard.dart';
@@ -207,6 +208,7 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
     return Scaffold(
       backgroundColor: t.background,
       body: SafeArea(
+        bottom: !Platform.isIOS,
         child: Column(
           children: [
             Padding(
@@ -220,61 +222,20 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
                     size: GyIconButtonSize.sm,
                     onPressed: () => Navigator.pop(context),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   Expanded(
-                    child: Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            snap?.name ?? 'Live Auction',
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 16.5,
-                              fontWeight: FontWeight.w800,
-                              color: t.textPrimary,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        RoomStatusBadge(status: _isPaused ? 'PAUSED' : 'LIVE'),
-                      ],
+                    child: Text(
+                      snap?.name ?? 'Live Auction',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: t.textPrimary,
+                      ),
                     ),
                   ),
-                  GyIconButton(
-                    icon: FlowbiteOutlineIcons.users_group,
-                    shape: GyIconButtonShape.circle,
-                    variant: GyIconButtonVariant.outlined,
-                    size: GyIconButtonSize.sm,
-                    onPressed: () => Navigator.pushNamed(
-                      context,
-                      '/squads',
-                      arguments: _roomId,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  GyIconButton(
-                    icon: FlowbiteOutlineIcons.chart,
-                    shape: GyIconButtonShape.circle,
-                    variant: GyIconButtonVariant.outlined,
-                    size: GyIconButtonSize.sm,
-                    onPressed: () => Navigator.pushNamed(
-                      context,
-                      '/leaderboard',
-                      arguments: _roomId,
-                    ),
-                  ),
-                  if (isCreator) ...[
-                    const SizedBox(width: 6),
-                    GyIconButton(
-                      icon: _isPaused
-                          ? FlowbiteOutlineIcons.play
-                          : FlowbiteOutlineIcons.pause,
-                      shape: GyIconButtonShape.circle,
-                      variant: GyIconButtonVariant.outlined,
-                      size: GyIconButtonSize.sm,
-                      onPressed: _isPaused ? _ws.resumeAuction : _ws.pauseAuction,
-                    ),
-                  ],
+                  const SizedBox(width: 10),
+                  RoomStatusBadge(status: _isPaused ? 'PAUSED' : 'LIVE'),
                 ],
               ),
             ),
@@ -575,46 +536,139 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
                       ],
                     ),
             ),
-            if (lot != null)
-              Container(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                decoration: BoxDecoration(
-                  color: t.background,
-                  border: Border(top: BorderSide(color: t.border)),
-                ),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 112,
-                      child: GyButton(
-                        label: 'Skip',
-                        variant: GyButtonVariant.outlined,
-                        size: GyButtonSize.lg,
-                        enabled: !_isPaused && !isLeading && !hasSkipped,
-                        onPressed: () => _ws.skipLot(lot.lotId),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: GyButton(
-                        label: isLeading ? 'Leading' : 'Bid ₹$nextBid',
-                        size: GyButtonSize.lg,
-                        expand: true,
-                        leading: Icon(
-                          FlowbiteOutlineIcons.scale_balanced,
-                          size: 18,
-                          color: (!_isPaused && !isLeading && !hasSkipped)
-                              ? t.onPrimary
-                              : t.textSecondary,
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+              decoration: BoxDecoration(
+                color: t.background,
+                border: Border(top: BorderSide(color: t.border)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _QuickActionChip(
+                          icon: FlowbiteOutlineIcons.users_group,
+                          label: 'Squads',
+                          onTap: () => Navigator.pushNamed(
+                            context,
+                            '/squads',
+                            arguments: _roomId,
+                          ),
                         ),
-                        enabled: !_isPaused && !isLeading && !hasSkipped,
-                        onPressed: () =>
-                            _ws.placeBid(lotId: lot.lotId, amount: nextBid),
                       ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _QuickActionChip(
+                          icon: FlowbiteOutlineIcons.chart,
+                          label: 'Standings',
+                          onTap: () => Navigator.pushNamed(
+                            context,
+                            '/leaderboard',
+                            arguments: _roomId,
+                          ),
+                        ),
+                      ),
+                      if (isCreator) ...[
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _QuickActionChip(
+                            icon: _isPaused
+                                ? FlowbiteOutlineIcons.play
+                                : FlowbiteOutlineIcons.pause,
+                            label: _isPaused ? 'Resume' : 'Pause',
+                            onTap: _isPaused
+                                ? _ws.resumeAuction
+                                : _ws.pauseAuction,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  if (lot != null) ...[
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        SizedBox(
+                          width: 112,
+                          child: GyButton(
+                            label: 'Skip',
+                            variant: GyButtonVariant.outlined,
+                            size: GyButtonSize.lg,
+                            enabled: !_isPaused && !isLeading && !hasSkipped,
+                            onPressed: () => _ws.skipLot(lot.lotId),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: GyButton(
+                            label: isLeading ? 'Leading' : 'Bid ₹$nextBid',
+                            size: GyButtonSize.lg,
+                            expand: true,
+                            leading: Icon(
+                              FlowbiteOutlineIcons.scale_balanced,
+                              size: 18,
+                              color: (!_isPaused && !isLeading && !hasSkipped)
+                                  ? t.onPrimary
+                                  : t.textSecondary,
+                            ),
+                            enabled: !_isPaused && !isLeading && !hasSkipped,
+                            onPressed: () =>
+                                _ws.placeBid(lotId: lot.lotId, amount: nextBid),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
-                ),
+                ],
               ),
+            ),
+
+              const SizedBox(height: 20),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickActionChip extends StatelessWidget {
+  const _QuickActionChip({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = BidBountyTheme.of(context);
+    return GyPressable(
+      onTap: onTap,
+      child: Container(
+        height: 40,
+        decoration: BoxDecoration(
+          color: t.surfaceMuted,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: t.border),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 15, color: t.textPrimary),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: t.textPrimary,
+              ),
+            ),
           ],
         ),
       ),

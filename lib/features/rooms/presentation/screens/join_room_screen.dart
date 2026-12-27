@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flowbite_icons/flowbite_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -61,6 +63,7 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
     return Scaffold(
       backgroundColor: t.background,
       body: SafeArea(
+        bottom: !Platform.isIOS,
         child: Column(
           children: [
             Padding(
@@ -187,6 +190,8 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
                 onPressed: _join,
               ),
             ),
+
+            const SizedBox(height: 20),
           ],
         ),
       ),
