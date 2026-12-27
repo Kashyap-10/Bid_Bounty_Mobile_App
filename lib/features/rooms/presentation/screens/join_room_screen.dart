@@ -67,7 +67,7 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
               child: Row(
                 children: [
                   GyIconButton(

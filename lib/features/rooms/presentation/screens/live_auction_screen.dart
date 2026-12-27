@@ -202,8 +202,6 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
     final squadSize = snap?.squadSize ?? 11;
     final myBalance = me?.balance ?? 0;
     final mySquadCount = me?.squadCount ?? 0;
-    final emptySlots = (squadSize - mySquadCount).clamp(0, squadSize);
-    final maxSafe = emptySlots <= 0 ? 0 : myBalance;
 
     return Scaffold(
       backgroundColor: t.background,
@@ -212,7 +210,7 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
               child: Row(
                 children: [
                   GyIconButton(
@@ -257,44 +255,44 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
                   : ListView(
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                       children: [
-                        GyCard(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 12,
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: _StatMini(
-                                  label: 'BALANCE',
-                                  value: '₹$myBalance',
-                                  valueColor: t.primaryPressed,
+                        Row(
+                          children: [
+                            Expanded(
+                              child: GyCard(
+                                height: 86,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 12,
+                                ),
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: _StatMini(
+                                    label: 'BALANCE',
+                                    value: '₹$myBalance',
+                                    valueColor: t.primaryPressed,
+                                  ),
                                 ),
                               ),
-                              SizedBox(
-                                height: 28,
-                                child: VerticalDivider(color: t.border),
-                              ),
-                              Expanded(
-                                child: _StatMini(
-                                  label: 'SQUAD',
-                                  value: '$mySquadCount / $squadSize',
-                                  valueColor: t.textPrimary,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: GyCard(
+                                height: 86,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 12,
+                                ),
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: _StatMini(
+                                    label: 'SQUAD',
+                                    value: '$mySquadCount / $squadSize',
+                                    valueColor: t.textPrimary,
+                                  ),
                                 ),
                               ),
-                              SizedBox(
-                                height: 28,
-                                child: VerticalDivider(color: t.border),
-                              ),
-                              Expanded(
-                                child: _StatMini(
-                                  label: 'MAX SAFE',
-                                  value: '₹$maxSafe',
-                                  valueColor: t.catS.foreground,
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 14),
                         GyCard(
@@ -312,8 +310,8 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
                                   const SizedBox(width: 6),
                                   Builder(
                                     builder: (_) {
-                                      final cat =
-                                          t.categoryColors(lot.player.categoryCode);
+                                      final cat = t.categoryColors(
+                                          lot.player.categoryCode);
                                       return PillTag(
                                         label: 'CAT ${lot.player.categoryCode}',
                                         background: cat.background,
@@ -503,12 +501,10 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
                                 label: skipped
                                     ? '${m.teamName} • Skipped'
                                     : m.teamName,
-                                background: skipped
-                                    ? t.surfaceMuted
-                                    : t.surface,
-                                foreground: skipped
-                                    ? t.textSecondary
-                                    : t.textPrimary,
+                                background:
+                                    skipped ? t.surfaceMuted : t.surface,
+                                foreground:
+                                    skipped ? t.textSecondary : t.textPrimary,
                                 borderColor: t.border,
                               );
                             }).toList(),
@@ -624,8 +620,7 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
                 ],
               ),
             ),
-
-              const SizedBox(height: 20),
+            const SizedBox(height: 20),
           ],
         ),
       ),
@@ -693,6 +688,8 @@ class _StatMini extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 6),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(

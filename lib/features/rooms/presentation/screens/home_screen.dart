@@ -87,7 +87,7 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 // Top bar
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
                   child: Row(
                     children: [
                       Text(
