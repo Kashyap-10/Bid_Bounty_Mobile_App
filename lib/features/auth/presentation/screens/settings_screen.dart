@@ -6,6 +6,9 @@ import '../../../../core/di/service_locator.dart';
 import '../../../../core/theme/bid_bounty_theme.dart';
 import '../../../../core/theme/bid_bounty_widgets.dart';
 import '../../../../core/theme/theme_cubit.dart';
+import '../../../rooms/presentation/bloc/rooms_cubit.dart';
+import '../../../tournaments/presentation/bloc/tournaments_cubit.dart';
+import '../bloc/auth_cubit.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -15,33 +18,12 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  String _name = 'Player';
-  String _phone = '';
   bool _notificationsEnabled = true;
 
-  @override
-  void initState() {
-    super.initState();
-    _loadProfile();
-  }
-
-  Future<void> _loadProfile() async {
-    try {
-      final me = await ServiceLocator.authRepository.getMe();
-      if (!mounted) return;
-      setState(() {
-        _name = (me.name != null && me.name!.trim().isNotEmpty)
-            ? me.name!
-            : 'Player';
-        _phone = me.phone;
-      });
-    } catch (_) {
-      // Keep fallback labels.
-    }
-  }
-
   Future<void> _logout() async {
-    await ServiceLocator.authRepository.logout();
+    context.read<RoomsCubit>().clear();
+    context.read<TournamentsCubit>().clear();
+    await context.read<AuthCubit>().logout();
     if (mounted) {
       Navigator.pushNamedAndRemoveUntil(context, '/onboarding', (_) => false);
     }
@@ -71,8 +53,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ],
       ),
     );
-    if (confirmed != true) return;
-    await ServiceLocator.authRepository.deleteAccount();
+    if (confirmed != true || !mounted) return;
+    context.read<RoomsCubit>().clear();
+    context.read<TournamentsCubit>().clear();
+    await context.read<AuthCubit>().deleteAccount();
     if (mounted) {
       Navigator.pushNamedAndRemoveUntil(context, '/onboarding', (_) => false);
     }
@@ -83,6 +67,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final t = BidBountyTheme.of(context);
     final env = ServiceLocator.env;
     final themeMode = context.watch<ThemeCubit>().state;
+    final user = context.watch<AuthCubit>().state.user;
+    final name = (user?.name != null && user!.name!.trim().isNotEmpty)
+        ? user.name!
+        : 'Player';
+    final phone = user?.phone ?? '';
 
     return Scaffold(
       backgroundColor: t.background,
@@ -117,7 +106,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Row(
                 children: [
                   GyAvatar(
-                    initials: initialsFrom(_name),
+                    initials: initialsFrom(name),
                     size: GyAvatarSize.lg,
                     backgroundColor: t.primary,
                   ),
@@ -127,16 +116,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          _name,
+                          name,
                           style: TextStyle(
                             fontSize: 16.5,
                             fontWeight: FontWeight.w800,
                             color: t.textPrimary,
                           ),
                         ),
-                        if (_phone.isNotEmpty)
+                        if (phone.isNotEmpty)
                           Text(
-                            _phone,
+                            phone,
                             style: TextStyle(
                               fontSize: 12.5,
                               color: t.textSecondary,
@@ -149,8 +138,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     label: 'Edit Name',
                     variant: GyButtonVariant.outlined,
                     size: GyButtonSize.sm,
-                    onPressed: () => Navigator.pushNamed(context, '/profile')
-                        .then((_) => _loadProfile()),
+                    onPressed: () => Navigator.pushNamed(context, '/profile'),
                   ),
                 ],
               ),

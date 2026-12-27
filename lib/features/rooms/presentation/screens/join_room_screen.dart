@@ -1,8 +1,9 @@
 import 'package:flowbite_icons/flowbite_icons.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:graveyard/graveyard.dart';
-import '../../../../core/di/service_locator.dart';
 import '../../../../core/theme/bid_bounty_theme.dart';
+import '../bloc/rooms_cubit.dart';
 
 class JoinRoomScreen extends StatefulWidget {
   const JoinRoomScreen({super.key});
@@ -39,10 +40,10 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
       _error = null;
     });
     try {
-      final room = await ServiceLocator.roomRepository.joinRoom(
-        inviteCode: _codeCtrl.text,
-        teamName: _teamCtrl.text,
-      );
+      final room = await context.read<RoomsCubit>().joinRoom(
+            inviteCode: _codeCtrl.text,
+            teamName: _teamCtrl.text,
+          );
       if (mounted) {
         Navigator.pushReplacementNamed(context, '/lobby', arguments: room.id);
       }

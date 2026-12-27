@@ -1,10 +1,12 @@
 import 'package:flowbite_icons/flowbite_icons.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:graveyard/graveyard.dart';
-import '../../../../core/di/service_locator.dart';
 import '../../../../core/theme/bid_bounty_theme.dart';
 import '../../../../core/theme/bid_bounty_widgets.dart';
+import '../../../auth/presentation/bloc/auth_cubit.dart';
 import '../../data/models/room_models.dart';
+import '../bloc/rooms_cubit.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -14,40 +16,13 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  List<RoomSummaryModel> _rooms = const [];
-  String _userInitials = 'BB';
-  bool _loading = true;
   bool _fabOpen = false;
-  String? _error;
 
-  @override
-  void initState() {
-    super.initState();
-    _loadData();
-  }
-
-  Future<void> _loadData() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    try {
-      final results = await Future.wait([
-        ServiceLocator.roomRepository.listMyRooms(),
-        ServiceLocator.authRepository.getMe(),
-      ]);
-      if (!mounted) return;
-      final rooms = results[0] as List<RoomSummaryModel>;
-      final me = results[1] as dynamic;
-      setState(() {
-        _rooms = rooms;
-        _userInitials = initialsFrom((me.name as String?) ?? 'BB');
-      });
-    } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
+  Future<void> _onRefresh() async {
+    await Future.wait([
+      context.read<RoomsCubit>().refresh(),
+      context.read<AuthCubit>().refreshProfile(),
+    ]);
   }
 
   void _openRoom(RoomSummaryModel room) {
@@ -56,22 +31,20 @@ class _HomeScreenState extends State<HomeScreen> {
       'COMPLETED' || 'ARCHIVED' => '/squads',
       _ => '/lobby',
     };
-    Navigator.pushNamed(context, route, arguments: room.id)
-        .then((_) => _loadData());
+    Navigator.pushNamed(context, route, arguments: room.id);
   }
 
   void _navigateAndCloseFab(String route) {
     setState(() => _fabOpen = false);
-    Navigator.pushNamed(context, route).then((_) => _loadData());
+    Navigator.pushNamed(context, route);
   }
 
   @override
   Widget build(BuildContext context) {
     final t = BidBountyTheme.of(context);
-    final activeCount = _rooms
-        .where((r) =>
-            r.status == 'LIVE' || r.status == 'LOBBY' || r.status == 'PAUSED')
-        .length;
+    final roomsState = context.watch<RoomsCubit>().state;
+    final user = context.watch<AuthCubit>().state.user;
+    final userInitials = initialsFrom(user?.name ?? 'BB');
 
     return Scaffold(
       backgroundColor: t.background,
@@ -110,7 +83,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       GestureDetector(
                         onTap: () => Navigator.pushNamed(context, '/settings'),
                         child: GyAvatar(
-                          initials: _userInitials,
+                          initials: userInitials,
                           size: GyAvatarSize.sm,
                           backgroundColor: t.surfaceMuted,
                         ),
@@ -121,8 +94,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 Expanded(
                   child: RefreshIndicator(
                     color: t.primary,
-                    onRefresh: _loadData,
-                    child: _buildContent(activeCount),
+                    onRefresh: _onRefresh,
+                    child: _buildContent(roomsState),
                   ),
                 ),
               ],
@@ -150,10 +123,10 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildContent(int activeCount) {
+  Widget _buildContent(RoomsState roomsState) {
     final t = BidBountyTheme.of(context);
 
-    if (_loading) {
+    if (roomsState.loading && roomsState.rooms.isEmpty) {
       return ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
         children: const [
@@ -164,7 +137,7 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
 
-    if (_error != null) {
+    if (roomsState.error != null && roomsState.rooms.isEmpty) {
       return ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
         children: [
@@ -182,7 +155,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  _error!,
+                  roomsState.error!,
                   style: TextStyle(
                     fontSize: 13,
                     color: t.textSecondary,
@@ -193,7 +166,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   label: 'Retry',
                   size: GyButtonSize.sm,
                   variant: GyButtonVariant.outlined,
-                  onPressed: _loadData,
+                  onPressed: _onRefresh,
                 ),
               ],
             ),
@@ -202,7 +175,7 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
 
-    if (_rooms.isEmpty) {
+    if (roomsState.rooms.isEmpty) {
       return LayoutBuilder(
         builder: (context, constraints) {
           return ListView(
@@ -253,7 +226,7 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
       children: [
         const SizedBox(height: 12),
-        ..._rooms.map(
+        ...roomsState.rooms.map(
           (room) => Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: _RoomCard(

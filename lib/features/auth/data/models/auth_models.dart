@@ -27,6 +27,16 @@ class UserModel {
           : null,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'phone': phone,
+      if (name != null) 'name': name,
+      'role': role,
+      if (createdAt != null) 'createdAt': createdAt!.toIso8601String(),
+    };
+  }
 }
 
 class OtpRequestResult {

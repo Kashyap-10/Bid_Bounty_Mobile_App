@@ -7,11 +7,13 @@ import 'core/di/service_locator.dart';
 import 'core/theme/app_color_tokens.dart';
 import 'core/theme/bid_bounty_theme.dart';
 import 'core/theme/theme_cubit.dart';
+import 'features/auth/presentation/bloc/auth_cubit.dart';
 import 'features/auth/presentation/screens/onboarding_screen.dart';
 import 'features/auth/presentation/screens/otp_login_screen.dart';
 import 'features/auth/presentation/screens/profile_screen.dart';
 import 'features/auth/presentation/screens/settings_screen.dart';
 import 'features/auth/presentation/screens/splash_screen.dart';
+import 'features/rooms/presentation/bloc/rooms_cubit.dart';
 import 'features/rooms/presentation/screens/create_room_screen.dart';
 import 'features/rooms/presentation/screens/home_screen.dart';
 import 'features/rooms/presentation/screens/join_room_screen.dart';
@@ -19,15 +21,22 @@ import 'features/rooms/presentation/screens/leaderboard_screen.dart';
 import 'features/rooms/presentation/screens/live_auction_screen.dart';
 import 'features/rooms/presentation/screens/lobby_screen.dart';
 import 'features/rooms/presentation/screens/squads_screen.dart';
+import 'features/tournaments/presentation/bloc/tournaments_cubit.dart';
 
 class FriendsAuctionApp extends StatefulWidget {
   const FriendsAuctionApp({
     super.key,
     required this.themeCubit,
+    required this.authCubit,
+    required this.roomsCubit,
+    required this.tournamentsCubit,
     this.initialRoute = '/splash',
   });
 
   final ThemeCubit themeCubit;
+  final AuthCubit authCubit;
+  final RoomsCubit roomsCubit;
+  final TournamentsCubit tournamentsCubit;
   final String initialRoute;
 
   @override
@@ -55,8 +64,13 @@ class _FriendsAuctionAppState extends State<FriendsAuctionApp>
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider<ThemeCubit>.value(
-      value: widget.themeCubit,
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<ThemeCubit>.value(value: widget.themeCubit),
+        BlocProvider<AuthCubit>.value(value: widget.authCubit),
+        BlocProvider<RoomsCubit>.value(value: widget.roomsCubit),
+        BlocProvider<TournamentsCubit>.value(value: widget.tournamentsCubit),
+      ],
       child: BlocBuilder<ThemeCubit, flutter_material.ThemeMode>(
         builder: (context, themeMode) {
           final platformBrightness =

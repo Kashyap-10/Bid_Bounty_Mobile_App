@@ -1,9 +1,11 @@
 import 'package:flowbite_icons/flowbite_icons.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:graveyard/graveyard.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/theme/bid_bounty_theme.dart';
 import '../../../../core/theme/bid_bounty_widgets.dart';
+import '../../../auth/presentation/bloc/auth_cubit.dart';
 import '../../data/models/room_models.dart';
 
 class SquadsScreen extends StatefulWidget {
@@ -38,16 +40,12 @@ class _SquadsScreenState extends State<SquadsScreen> {
       _error = null;
     });
     try {
-      final results = await Future.wait([
-        ServiceLocator.roomRepository.getSquads(roomId),
-        ServiceLocator.authRepository.getMe(),
-      ]);
+      final squads = await ServiceLocator.roomRepository.getSquads(roomId);
       if (!mounted) return;
-      final squads = results[0] as List<SquadViewModel>;
-      final me = results[1] as dynamic;
+      final myId = context.read<AuthCubit>().state.user?.id;
       setState(() {
         _squads = squads;
-        _myUserId = me.id as int?;
+        _myUserId = myId;
       });
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());

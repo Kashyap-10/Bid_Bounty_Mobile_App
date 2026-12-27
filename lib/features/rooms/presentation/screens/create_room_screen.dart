@@ -1,10 +1,12 @@
 import 'package:flowbite_icons/flowbite_icons.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:graveyard/graveyard.dart';
-import '../../../../core/di/service_locator.dart';
 import '../../../../core/theme/bid_bounty_theme.dart';
 import '../../../../core/theme/bid_bounty_widgets.dart';
 import '../../../tournaments/data/models/tournament_models.dart';
+import '../../../tournaments/presentation/bloc/tournaments_cubit.dart';
+import '../bloc/rooms_cubit.dart';
 
 class CreateRoomScreen extends StatefulWidget {
   const CreateRoomScreen({super.key});
@@ -21,16 +23,18 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
   int _maxMembers = 8;
   int _squadSize = 11;
 
-  List<TournamentModel> _tournaments = const [];
   int? _selectedTournamentId;
-  bool _loadingTournaments = true;
   bool _loading = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _loadTournaments();
+    final tournamentsCubit = context.read<TournamentsCubit>();
+    tournamentsCubit.loadIfNeeded();
+    if (tournamentsCubit.state.tournaments.isNotEmpty) {
+      _selectedTournamentId = tournamentsCubit.state.tournaments.first.id;
+    }
   }
 
   @override
@@ -41,31 +45,16 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
     super.dispose();
   }
 
-  Future<void> _loadTournaments() async {
-    try {
-      final list =
-          await ServiceLocator.tournamentRepository.listActiveTournaments();
-      if (!mounted) return;
-      setState(() {
-        _tournaments = list;
-        _selectedTournamentId = list.isNotEmpty ? list.first.id : null;
-      });
-    } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
-    } finally {
-      if (mounted) setState(() => _loadingTournaments = false);
-    }
-  }
-
-  TournamentModel? get _selectedTournament {
-    for (final t in _tournaments) {
+  TournamentModel? _resolveSelected(List<TournamentModel> list) {
+    if (list.isEmpty) return null;
+    for (final t in list) {
       if (t.id == _selectedTournamentId) return t;
     }
-    return null;
+    return list.first;
   }
 
-  Future<void> _create() async {
-    final tournamentId = _selectedTournamentId;
+  Future<void> _create(TournamentModel? selected) async {
+    final tournamentId = selected?.id;
     if (tournamentId == null) {
       setState(() => _error = 'Please select an active tournament.');
       return;
@@ -81,14 +70,14 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
       _error = null;
     });
     try {
-      final room = await ServiceLocator.roomRepository.createRoom(
-        tournamentId: tournamentId,
-        name: _nameCtrl.text,
-        maxMembers: _maxMembers,
-        wallet: wallet,
-        squadSize: _squadSize,
-        teamName: _teamCtrl.text,
-      );
+      final room = await context.read<RoomsCubit>().createRoom(
+            tournamentId: tournamentId,
+            name: _nameCtrl.text,
+            maxMembers: _maxMembers,
+            wallet: wallet,
+            squadSize: _squadSize,
+            teamName: _teamCtrl.text,
+          );
       if (mounted) {
         Navigator.pushReplacementNamed(context, '/lobby', arguments: room.id);
       }
@@ -102,7 +91,10 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
   @override
   Widget build(BuildContext context) {
     final t = BidBountyTheme.of(context);
-    final selected = _selectedTournament;
+    final tournamentsState = context.watch<TournamentsCubit>().state;
+    final tournaments = tournamentsState.tournaments;
+    final selected = _resolveSelected(tournaments);
+    final loadingTournaments = tournamentsState.loading && tournaments.isEmpty;
     final minWallet =
         selected != null ? _squadSize * selected.lowestBasePrice : null;
 
@@ -164,11 +156,11 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        if (_loadingTournaments)
+                        if (loadingTournaments)
                           const GySkeleton(height: 48, radius: 14)
                         else ...[
                           DropdownButtonFormField<int>(
-                            initialValue: _selectedTournamentId,
+                            initialValue: selected?.id,
                             decoration: InputDecoration(
                               contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 14,
@@ -185,7 +177,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                                 borderSide: BorderSide(color: t.primary),
                               ),
                             ),
-                            items: _tournaments
+                            items: tournaments
                                 .map(
                                   (tour) => DropdownMenuItem<int>(
                                     value: tour.id,
@@ -320,7 +312,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                 size: GyButtonSize.lg,
                 expand: true,
                 loading: _loading,
-                onPressed: _create,
+                onPressed: () => _create(selected),
               ),
             ),
           ],

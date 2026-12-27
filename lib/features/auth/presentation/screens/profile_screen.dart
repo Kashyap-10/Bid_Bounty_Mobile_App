@@ -1,9 +1,10 @@
 import 'package:flowbite_icons/flowbite_icons.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:graveyard/graveyard.dart';
-import '../../../../core/di/service_locator.dart';
 import '../../../../core/theme/bid_bounty_theme.dart';
 import '../../../../core/theme/bid_bounty_widgets.dart';
+import '../bloc/auth_cubit.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -22,7 +23,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void initState() {
     super.initState();
     _nameController.addListener(() => setState(() {}));
-    _loadCurrentUser();
+    final cachedUser = context.read<AuthCubit>().state.user;
+    if (cachedUser != null) {
+      _phone = cachedUser.phone;
+      if (cachedUser.name != null && _nameController.text.isEmpty) {
+        _nameController.text = cachedUser.name!;
+      }
+    }
   }
 
   @override
@@ -31,21 +38,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final arg = ModalRoute.of(context)?.settings.arguments;
     if (arg is String && _phone.isEmpty) {
       _phone = arg;
-    }
-  }
-
-  Future<void> _loadCurrentUser() async {
-    try {
-      final me = await ServiceLocator.authRepository.getMe();
-      if (!mounted) return;
-      setState(() {
-        _phone = me.phone;
-        if (me.name != null && _nameController.text.isEmpty) {
-          _nameController.text = me.name!;
-        }
-      });
-    } catch (_) {
-      // Ignore prefill errors; user can still submit name.
     }
   }
 
@@ -66,7 +58,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _error = null;
     });
     try {
-      await ServiceLocator.authRepository.updateProfile(name: name);
+      await context.read<AuthCubit>().updateProfile(name);
       if (mounted) {
         Navigator.pushNamedAndRemoveUntil(context, '/home', (_) => false);
       }

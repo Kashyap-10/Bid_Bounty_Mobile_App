@@ -2,9 +2,12 @@ import 'dart:async';
 import 'package:flowbite_icons/flowbite_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:graveyard/graveyard.dart';
-import '../../../../core/di/service_locator.dart';
 import '../../../../core/theme/bid_bounty_theme.dart';
+import '../../../rooms/presentation/bloc/rooms_cubit.dart';
+import '../../../tournaments/presentation/bloc/tournaments_cubit.dart';
+import '../bloc/auth_cubit.dart';
 
 class OtpLoginScreen extends StatefulWidget {
   const OtpLoginScreen({super.key});
@@ -58,7 +61,7 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
       _error = null;
     });
     try {
-      final result = await ServiceLocator.authRepository.requestOtp(phone);
+      final result = await context.read<AuthCubit>().requestOtp(phone);
       if (!mounted) return;
       setState(() => _sentPhone = phone);
       _startResendCooldown(result.resendAfterSeconds);
@@ -81,10 +84,18 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
       _error = null;
     });
     try {
-      final tokenRes = await ServiceLocator.authRepository.verifyOtp(
+      final authCubit = context.read<AuthCubit>();
+      final roomsCubit = context.read<RoomsCubit>();
+      final tournamentsCubit = context.read<TournamentsCubit>();
+      final tokenRes = await authCubit.verifyOtp(
         phone: _sentPhone!,
         code: code,
       );
+      if (!mounted) return;
+      await Future.wait([
+        roomsCubit.fetchAndCache(),
+        tournamentsCubit.refresh(),
+      ]);
       if (!mounted) return;
       if (tokenRes.user.isProfileComplete) {
         Navigator.pushNamedAndRemoveUntil(context, '/home', (_) => false);

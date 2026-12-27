@@ -142,6 +142,25 @@ class RoomSummaryModel {
           : null,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'tournamentId': tournamentId,
+      'tournamentName': tournamentName,
+      'name': name,
+      'inviteCode': inviteCode,
+      'status': status,
+      'maxMembers': maxMembers,
+      'wallet': wallet,
+      'squadSize': squadSize,
+      'memberCount': memberCount,
+      'myTeamName': myTeamName,
+      'myBalance': myBalance,
+      if (auctionEndedAt != null)
+        'auctionEndedAt': auctionEndedAt!.toIso8601String(),
+    };
+  }
 }
 
 class RoomDetailModel {

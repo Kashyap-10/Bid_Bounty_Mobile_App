@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
-import '../../../../core/di/service_locator.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/bid_bounty_theme.dart';
 import '../../../../core/theme/bid_bounty_widgets.dart';
+import '../../../rooms/presentation/bloc/rooms_cubit.dart';
+import '../../../tournaments/presentation/bloc/tournaments_cubit.dart';
+import '../bloc/auth_cubit.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -14,17 +17,28 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    _checkSession();
+    _bootstrap();
   }
 
-  Future<void> _checkSession() async {
-    await Future<void>.delayed(const Duration(milliseconds: 900));
-    final hasSession = await ServiceLocator.authRepository.hasSession();
+  Future<void> _bootstrap() async {
+    final authCubit = context.read<AuthCubit>();
+    final roomsCubit = context.read<RoomsCubit>();
+    final tournamentsCubit = context.read<TournamentsCubit>();
+
+    final hasSession = await authCubit.bootstrapOnStartup();
     if (!mounted) return;
-    Navigator.pushReplacementNamed(
-      context,
-      hasSession ? '/home' : '/onboarding',
-    );
+
+    if (hasSession) {
+      // Populate caches once on app startup.
+      await Future.wait([
+        roomsCubit.fetchAndCache(),
+        tournamentsCubit.refresh(),
+      ]);
+      if (!mounted) return;
+      Navigator.pushReplacementNamed(context, '/home');
+    } else {
+      Navigator.pushReplacementNamed(context, '/onboarding');
+    }
   }
 
   @override

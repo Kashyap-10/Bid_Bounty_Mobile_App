@@ -1,9 +1,11 @@
 import 'package:flowbite_icons/flowbite_icons.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:graveyard/graveyard.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/theme/bid_bounty_theme.dart';
 import '../../../../core/theme/bid_bounty_widgets.dart';
+import '../../../auth/presentation/bloc/auth_cubit.dart';
 import '../../data/models/room_models.dart';
 
 class LeaderboardScreen extends StatefulWidget {
@@ -38,16 +40,12 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       _error = null;
     });
     try {
-      final results = await Future.wait([
-        ServiceLocator.roomRepository.getStandings(roomId),
-        ServiceLocator.authRepository.getMe(),
-      ]);
+      final data = await ServiceLocator.roomRepository.getStandings(roomId);
       if (!mounted) return;
-      final data = results[0] as List<StandingViewModel>;
-      final me = results[1] as dynamic;
+      final myId = context.read<AuthCubit>().state.user?.id;
       setState(() {
         _standings = data;
-        _myUserId = me.id as int?;
+        _myUserId = myId;
       });
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());

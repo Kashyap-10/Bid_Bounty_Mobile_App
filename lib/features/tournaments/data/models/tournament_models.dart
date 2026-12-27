@@ -25,6 +25,17 @@ class CategoryModel {
       increment: (json['increment'] as num?)?.toInt() ?? 1,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'tournamentId': tournamentId,
+      'code': code,
+      'sortOrder': sortOrder,
+      'basePrice': basePrice,
+      'increment': increment,
+    };
+  }
 }
 
 class TournamentModel {
@@ -64,5 +75,16 @@ class TournamentModel {
           .toList(),
       playerCount: (json['playerCount'] as num?)?.toInt() ?? 0,
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'format': format,
+      'status': status,
+      'categories': categories.map((c) => c.toJson()).toList(),
+      'playerCount': playerCount,
+    };
   }
 }
