@@ -22,7 +22,7 @@ class FriendsAuctionApp extends StatelessWidget {
     return MaterialApp(
       title: 'Friends Auction',
       theme: ThemeData(
-        colorSchemeSeed: Colors.skyBlue,
+        colorSchemeSeed: Colors.blue,
         brightness: Brightness.dark,
         useMaterial3: true,
       ),

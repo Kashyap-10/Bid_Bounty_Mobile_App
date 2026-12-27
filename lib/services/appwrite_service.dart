@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 import 'package:appwrite/appwrite.dart';
+import 'package:appwrite/enums.dart';
 import '../config.dart';
 
 class AppwriteService {
@@ -9,6 +10,7 @@ class AppwriteService {
   late final Client client;
   late final Account account;
   late final Databases databases;
+  late final Functions functions;
 
   AppwriteService._() {
     client = Client()
@@ -16,18 +18,65 @@ class AppwriteService {
       ..setProject(AppConfig.appwriteProjectId);
     account = Account(client);
     databases = Databases(client);
+    functions = Functions(client);
+  }
+
+  String normalizePhone(String raw) {
+    final cleaned = raw.replaceAll(RegExp(r'[\s\-()]'), '');
+    if (RegExp(r'^\d{10}$').hasMatch(cleaned)) {
+      return '+91$cleaned';
+    }
+    return cleaned;
+  }
+
+  Future<Map<String, dynamic>> _callOtpFunction(
+    Map<String, dynamic> payload,
+  ) async {
+    final execution = await functions.createExecution(
+      functionId: AppConfig.phoneOtpFunctionId,
+      body: jsonEncode(payload),
+      xasync: false,
+      method: ExecutionMethod.pOST,
+      headers: const {'Content-Type': 'application/json'},
+    );
+
+    final decoded = execution.responseBody.isEmpty
+        ? <String, dynamic>{}
+        : Map<String, dynamic>.from(
+            jsonDecode(execution.responseBody) as Map,
+          );
+
+    if (execution.responseStatusCode >= 400 || decoded['ok'] == false) {
+      throw Exception(
+        decoded['error']?.toString() ??
+            'OTP request failed (${execution.responseStatusCode}).',
+      );
+    }
+    return decoded;
   }
 
   Future<String> sendPhoneOtp(String phone) async {
-    final token = await account.createPhoneToken(
-      userId: ID.unique(),
-      phone: phone,
-    );
-    return token.userId;
+    final normalized = normalizePhone(phone);
+    final res = await _callOtpFunction({
+      'action': 'send',
+      'phone': normalized,
+    });
+    return res['phone']?.toString() ?? normalized;
   }
 
-  Future<void> verifyPhoneOtp(String userId, String secret) async {
-    await account.createSession(userId: userId, secret: secret);
+  Future<void> verifyPhoneOtp(String phone, String secret) async {
+    final normalized = normalizePhone(phone);
+    final res = await _callOtpFunction({
+      'action': 'verify',
+      'phone': normalized,
+      'otp': secret.trim(),
+    });
+    final tokenId = res['tokenId']?.toString();
+    final tokenSecret = res['secret']?.toString();
+    if (tokenId == null || tokenSecret == null) {
+      throw Exception('Invalid response from OTP verification function.');
+    }
+    await account.createSession(tokenId: tokenId, secret: tokenSecret);
   }
 
   Future<String> createAuctionJwt() async {
