@@ -9,15 +9,16 @@ class OnboardingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = BidBountyTheme.of(context);
+
     return Scaffold(
-      backgroundColor: BidBountyTheme.canvas,
+      backgroundColor: t.background,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Top header pill matching Stitch screenshot
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -27,78 +28,78 @@ class OnboardingScreen extends StatelessWidget {
                       vertical: 7,
                     ),
                     decoration: BoxDecoration(
-                      color: BidBountyTheme.surface,
+                      color: t.surface,
                       borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: BidBountyTheme.hairline),
+                      border: Border.all(color: t.border),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
                           FlowbiteOutlineIcons.scale_balanced,
                           size: 15,
-                          color: BidBountyTheme.emerald,
+                          color: t.primary,
                         ),
-                        SizedBox(width: 6),
+                        const SizedBox(width: 6),
                         Text(
                           'Bid Bounty',
                           style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w700,
-                            color: BidBountyTheme.ink,
+                            color: t.textPrimary,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const PillTag(
+                  PillTag(
                     label: 'IPL 2026',
-                    background: BidBountyTheme.indigoTint,
-                    foreground: BidBountyTheme.indigo,
+                    background: t.primarySoft,
+                    foreground: t.onPrimarySoft,
                   ),
                 ],
               ),
               const Spacer(),
-              const Text(
+              Text(
                 'Real-time cricket\nauctions with friends.',
                 style: TextStyle(
                   fontSize: 30,
                   height: 1.15,
                   fontWeight: FontWeight.w800,
-                  color: BidBountyTheme.ink,
+                  color: t.textPrimary,
                   letterSpacing: -0.6,
                 ),
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'Create a private room, bid live with a shared virtual wallet, and climb the match leaderboard.',
                 style: TextStyle(
                   fontSize: 14.5,
                   height: 1.45,
-                  color: BidBountyTheme.inkSecondary,
+                  color: t.textSecondary,
                 ),
               ),
               const SizedBox(height: 24),
-              const _FeatureCard(
+              _FeatureCard(
                 icon: FlowbiteOutlineIcons.clock,
-                iconBg: BidBountyTheme.amberTint,
-                iconColor: BidBountyTheme.amber,
+                iconBg: t.catS.background,
+                iconColor: t.catS.foreground,
                 title: '10-Second Live Bidding',
                 subtitle: 'Outbid friends in real time before the timer hits zero.',
               ),
               const SizedBox(height: 12),
-              const _FeatureCard(
+              _FeatureCard(
                 icon: FlowbiteOutlineIcons.users_group,
-                iconBg: BidBountyTheme.indigoTint,
-                iconColor: BidBountyTheme.indigo,
+                iconBg: t.primarySoft,
+                iconColor: t.onPrimarySoft,
                 title: 'Private Friend Rooms',
                 subtitle: 'Invite up to 20 friends with an 8-character room code.',
               ),
               const SizedBox(height: 12),
-              const _FeatureCard(
+              _FeatureCard(
                 icon: FlowbiteOutlineIcons.chart,
-                iconBg: BidBountyTheme.emeraldTint,
-                iconColor: BidBountyTheme.emerald,
+                iconBg: t.catB.background,
+                iconColor: t.catB.foreground,
                 title: 'Live Match Standings',
                 subtitle: 'Track fantasy points across every real-world match.',
               ),
@@ -142,6 +143,7 @@ class _FeatureCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = BidBountyTheme.of(context);
     return GyCard(
       padding: const EdgeInsets.all(14),
       child: Row(
@@ -162,18 +164,18 @@ class _FeatureCard extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
-                    color: BidBountyTheme.ink,
+                    color: t.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
-                    color: BidBountyTheme.inkSecondary,
+                    color: t.textSecondary,
                   ),
                 ),
               ],

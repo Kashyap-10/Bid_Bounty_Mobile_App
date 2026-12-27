@@ -1,31 +1,91 @@
 import 'package:flowbite_icons/flowbite_icons.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:graveyard/graveyard.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/theme/bid_bounty_theme.dart';
+import '../../../../core/theme/bid_bounty_widgets.dart';
+import '../../../../core/theme/theme_cubit.dart';
 
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
-  Future<void> _logout(BuildContext context) async {
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  String _name = 'Player';
+  String _phone = '';
+  bool _notificationsEnabled = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    try {
+      final me = await ServiceLocator.authRepository.getMe();
+      if (!mounted) return;
+      setState(() {
+        _name = (me.name != null && me.name!.trim().isNotEmpty)
+            ? me.name!
+            : 'Player';
+        _phone = me.phone;
+      });
+    } catch (_) {
+      // Keep fallback labels.
+    }
+  }
+
+  Future<void> _logout() async {
     await ServiceLocator.authRepository.logout();
-    if (context.mounted) {
+    if (mounted) {
       Navigator.pushNamedAndRemoveUntil(context, '/onboarding', (_) => false);
     }
   }
 
-  Future<void> _deleteAccount(BuildContext context) async {
+  Future<void> _confirmDeleteAccount() async {
+    final t = BidBountyTheme.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete Account?'),
+        content: const Text(
+          'This will anonymize your account and sign you out. Past room histories will stay intact as "Player".',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(
+              'Delete',
+              style: TextStyle(color: t.danger),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
     await ServiceLocator.authRepository.deleteAccount();
-    if (context.mounted) {
+    if (mounted) {
       Navigator.pushNamedAndRemoveUntil(context, '/onboarding', (_) => false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final t = BidBountyTheme.of(context);
     final env = ServiceLocator.env;
+    final themeMode = context.watch<ThemeCubit>().state;
+
     return Scaffold(
-      backgroundColor: BidBountyTheme.canvas,
+      backgroundColor: t.background,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
@@ -40,53 +100,197 @@ class SettingsScreen extends StatelessWidget {
                   onPressed: () => Navigator.pop(context),
                 ),
                 const SizedBox(width: 12),
-                const Text(
+                Text(
                   'Settings',
                   style: TextStyle(
                     fontSize: 19,
                     fontWeight: FontWeight.w800,
-                    color: BidBountyTheme.ink,
+                    color: t.textPrimary,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            // Profile Card
+            GyCard(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  GyAvatar(
+                    initials: initialsFrom(_name),
+                    size: GyAvatarSize.lg,
+                    backgroundColor: t.primary,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _name,
+                          style: TextStyle(
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.w800,
+                            color: t.textPrimary,
+                          ),
+                        ),
+                        if (_phone.isNotEmpty)
+                          Text(
+                            _phone,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: t.textSecondary,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  GyButton(
+                    label: 'Edit Name',
+                    variant: GyButtonVariant.outlined,
+                    size: GyButtonSize.sm,
+                    onPressed: () => Navigator.pushNamed(context, '/profile')
+                        .then((_) => _loadProfile()),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            const _SectionLabel('APPEARANCE'),
+            const SizedBox(height: 8),
+            GyCard(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Theme',
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                      color: t.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Your choice is saved across app restarts.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: t.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  GySegmentedControl<ThemeMode>(
+                    value: themeMode,
+                    onChanged: (mode) =>
+                        context.read<ThemeCubit>().setThemeMode(mode),
+                    segments: const [
+                      GySegment(
+                        value: ThemeMode.light,
+                        label: 'Light',
+                        icon: FlowbiteOutlineIcons.sun,
+                      ),
+                      GySegment(
+                        value: ThemeMode.dark,
+                        label: 'Dark',
+                        icon: FlowbiteOutlineIcons.moon,
+                      ),
+                      GySegment(
+                        value: ThemeMode.system,
+                        label: 'System',
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            const _SectionLabel('PREFERENCES'),
+            const SizedBox(height: 8),
+            GyListGroup(
+              children: [
+                GyListTile(
+                  title: 'Push Notifications',
+                  subtitle: 'Auction start & outbid alerts',
+                  trailing: GySpringSwitch(
+                    value: _notificationsEnabled,
+                    onChanged: (v) => setState(() => _notificationsEnabled = v),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 20),
+            const _SectionLabel('APP INFO'),
+            const SizedBox(height: 8),
             GyListGroup(
               children: [
                 GyListTile(
-                  leading: const Icon(FlowbiteOutlineIcons.user_circle),
-                  title: 'Edit Profile',
-                  subtitle: 'Update your display name',
-                  onTap: () => Navigator.pushNamed(context, '/profile'),
+                  title: 'Environment',
+                  trailing: PillTag(
+                    label: env.name.toUpperCase(),
+                    background: t.envBadge.background,
+                    foreground: t.envBadge.foreground,
+                  ),
                 ),
                 GyListTile(
-                  leading: const Icon(FlowbiteOutlineIcons.globe),
-                  title: 'Environment',
-                  subtitle: '${env.name.toUpperCase()} • ${env.apiBaseUrl}',
+                  title: 'App Version',
+                  trailing: Text(
+                    'v1.0.0',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: t.textSecondary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
+            const _SectionLabel('ACCOUNT'),
+            const SizedBox(height: 8),
             GyListGroup(
               children: [
                 GyListTile(
-                  leading: const Icon(FlowbiteOutlineIcons.arrow_right_to_bracket),
                   title: 'Log Out',
-                  onTap: () => _logout(context),
+                  trailing:
+                      const Icon(FlowbiteOutlineIcons.arrow_right_to_bracket),
+                  onTap: _logout,
                 ),
                 GyListTile(
-                  leading: const Icon(
-                    FlowbiteOutlineIcons.trash,
-                    color: BidBountyTheme.crimson,
-                  ),
                   title: 'Delete Account',
-                  subtitle: 'Sign out and anonymize your account',
                   destructive: true,
-                  onTap: () => _deleteAccount(context),
+                  trailing: Icon(
+                    FlowbiteOutlineIcons.trash,
+                    color: t.danger,
+                  ),
+                  onTap: _confirmDeleteAccount,
                 ),
               ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = BidBountyTheme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(left: 4),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: t.textSecondary,
+          letterSpacing: 0.7,
         ),
       ),
     );

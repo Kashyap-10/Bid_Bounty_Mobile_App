@@ -126,10 +126,11 @@ class _LobbyScreenState extends State<LobbyScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final t = BidBountyTheme.of(context);
     final snap = _snapshot;
 
     return Scaffold(
-      backgroundColor: BidBountyTheme.canvas,
+      backgroundColor: t.background,
       body: SafeArea(
         child: snap == null
             ? Center(
@@ -139,14 +140,13 @@ class _LobbyScreenState extends State<LobbyScreen> {
                         child: Text(
                           _error!,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(color: BidBountyTheme.crimson),
+                          style: TextStyle(color: t.danger),
                         ),
                       )
                     : const GyRingLoader(),
               )
             : Column(
                 children: [
-                  // Header
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
                     child: Row(
@@ -165,17 +165,17 @@ class _LobbyScreenState extends State<LobbyScreen> {
                             children: [
                               Text(
                                 snap.name,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 17,
                                   fontWeight: FontWeight.w800,
-                                  color: BidBountyTheme.ink,
+                                  color: t.textPrimary,
                                 ),
                               ),
                               Text(
                                 'Tournament #${snap.tournamentId} • Lobby',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
-                                  color: BidBountyTheme.inkSecondary,
+                                  color: t.textSecondary,
                                 ),
                               ),
                             ],
@@ -195,62 +195,64 @@ class _LobbyScreenState extends State<LobbyScreen> {
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                       children: [
-                        // Invite Code Card
                         GyCard(
                           padding: const EdgeInsets.all(16),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
                                   Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         'Invite Code',
                                         style: TextStyle(
                                           fontSize: 15,
                                           fontWeight: FontWeight.w800,
-                                          color: BidBountyTheme.ink,
+                                          color: t.textPrimary,
                                         ),
                                       ),
                                       Text(
                                         'Friends enter this code to join',
                                         style: TextStyle(
                                           fontSize: 12,
-                                          color: BidBountyTheme.inkSecondary,
+                                          color: t.textSecondary,
                                         ),
                                       ),
                                     ],
                                   ),
                                   PillTag(
                                     label: 'OPEN',
-                                    background: BidBountyTheme.indigoTint,
-                                    foreground: BidBountyTheme.indigo,
+                                    background: t.primarySoft,
+                                    foreground: t.onPrimarySoft,
                                   ),
                                 ],
                               ),
                               const SizedBox(height: 12),
                               Container(
                                 width: double.infinity,
-                                padding: const EdgeInsets.symmetric(vertical: 14),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 14),
                                 decoration: BoxDecoration(
-                                  color: BidBountyTheme.raised,
+                                  color: t.surfaceMuted,
                                   borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
-                                    color: BidBountyTheme.emeraldBorder,
-                                  ),
+                                  border: Border.all(color: t.border),
                                 ),
                                 child: Text(
                                   snap.inviteCode,
                                   textAlign: TextAlign.center,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 22,
                                     fontWeight: FontWeight.w800,
-                                    color: BidBountyTheme.emerald,
+                                    color: t.primaryPressed,
                                     letterSpacing: 3,
-                                    fontFeatures: [FontFeature.tabularFigures()],
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
                                   ),
                                 ),
                               ),
@@ -273,10 +275,10 @@ class _LobbyScreenState extends State<LobbyScreen> {
                                   Expanded(
                                     child: GyButton(
                                       label: 'Share',
-                                      leading: const Icon(
+                                      leading: Icon(
                                         FlowbiteOutlineIcons.share_nodes,
                                         size: 16,
-                                        color: Colors.white,
+                                        color: t.onPrimary,
                                       ),
                                       onPressed: () =>
                                           _copyInviteCode(snap.inviteCode),
@@ -288,12 +290,12 @@ class _LobbyScreenState extends State<LobbyScreen> {
                           ),
                         ),
                         const SizedBox(height: 18),
-                        const Text(
+                        Text(
                           'Room Rules',
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
-                            color: BidBountyTheme.ink,
+                            color: t.textPrimary,
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -327,7 +329,8 @@ class _LobbyScreenState extends State<LobbyScreen> {
                             Expanded(
                               child: _RuleTile(
                                 label: 'MEMBERS',
-                                value: '${snap.members.length} / ${snap.maxMembers}',
+                                value:
+                                    '${snap.members.length} / ${snap.maxMembers}',
                               ),
                             ),
                           ],
@@ -336,19 +339,19 @@ class _LobbyScreenState extends State<LobbyScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
+                            Text(
                               'Joined Members',
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w800,
-                                color: BidBountyTheme.ink,
+                                color: t.textPrimary,
                               ),
                             ),
                             Text(
                               '${snap.members.length} ready',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
-                                color: BidBountyTheme.inkSecondary,
+                                color: t.textSecondary,
                               ),
                             ),
                           ],
@@ -376,30 +379,27 @@ class _LobbyScreenState extends State<LobbyScreen> {
                           const SizedBox(height: 12),
                           Text(
                             _error!,
-                            style: const TextStyle(color: BidBountyTheme.crimson),
+                            style: TextStyle(color: t.danger),
                           ),
                         ],
                       ],
                     ),
                   ),
-                  // Sticky bottom bar
                   Container(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                    decoration: const BoxDecoration(
-                      color: BidBountyTheme.surface,
-                      border: Border(
-                        top: BorderSide(color: BidBountyTheme.hairline),
-                      ),
+                    decoration: BoxDecoration(
+                      color: t.background,
+                      border: Border(top: BorderSide(color: t.border)),
                     ),
                     child: snap.isCreator
                         ? GyButton(
                             label: 'Start Auction',
                             size: GyButtonSize.lg,
                             expand: true,
-                            leading: const Icon(
+                            leading: Icon(
                               FlowbiteOutlineIcons.play,
                               size: 18,
-                              color: Colors.white,
+                              color: t.onPrimary,
                             ),
                             enabled: snap.members.length >= 2,
                             onPressed: _ws.startAuction,
@@ -408,16 +408,16 @@ class _LobbyScreenState extends State<LobbyScreen> {
                             width: double.infinity,
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             decoration: BoxDecoration(
-                              color: BidBountyTheme.raised,
+                              color: t.surfaceMuted,
                               borderRadius: BorderRadius.circular(14),
                             ),
-                            child: const Text(
+                            child: Text(
                               'Waiting for creator to start the auction...',
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w600,
-                                color: BidBountyTheme.inkSecondary,
+                                color: t.textSecondary,
                               ),
                             ),
                           ),
@@ -437,6 +437,7 @@ class _RuleTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = BidBountyTheme.of(context);
     return GyCard(
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -444,21 +445,21 @@ class _RuleTile extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 10.5,
               fontWeight: FontWeight.w700,
-              color: BidBountyTheme.inkFaint,
+              color: t.textSecondary,
               letterSpacing: 0.6,
             ),
           ),
           const SizedBox(height: 6),
           Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w800,
-              color: BidBountyTheme.ink,
-              fontFeatures: [FontFeature.tabularFigures()],
+              color: t.textPrimary,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ],
@@ -480,6 +481,7 @@ class _MemberRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = BidBountyTheme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Row(
@@ -487,9 +489,7 @@ class _MemberRow extends StatelessWidget {
           GyAvatar(
             initials: initialsFrom(member.displayName),
             size: GyAvatarSize.md,
-            backgroundColor: member.creator
-                ? BidBountyTheme.emerald
-                : BidBountyTheme.raised,
+            backgroundColor: member.creator ? t.primary : t.surfaceMuted,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -502,19 +502,19 @@ class _MemberRow extends StatelessWidget {
                       child: Text(
                         member.teamName,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14.5,
                           fontWeight: FontWeight.w700,
-                          color: BidBountyTheme.ink,
+                          color: t.textPrimary,
                         ),
                       ),
                     ),
                     if (member.creator) ...[
                       const SizedBox(width: 6),
-                      const PillTag(
+                      PillTag(
                         label: 'CREATOR',
-                        background: BidBountyTheme.amberTint,
-                        foreground: BidBountyTheme.amber,
+                        background: t.catS.background,
+                        foreground: t.catS.foreground,
                       ),
                     ],
                   ],
@@ -522,9 +522,9 @@ class _MemberRow extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   '${member.displayName} • ₹${member.balance}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: BidBountyTheme.inkSecondary,
+                    color: t.textSecondary,
                   ),
                 ),
               ],

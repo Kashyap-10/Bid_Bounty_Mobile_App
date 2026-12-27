@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'package:flowbite_icons/flowbite_icons.dart';
 import 'package:flutter/material.dart';
-import 'package:graveyard/graveyard.dart';
 import 'bid_bounty_theme.dart';
 
 /// Shared Bid Bounty brand mark shown on Splash, Onboarding, and Home.
@@ -12,25 +11,26 @@ class BrandLogoMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = BidBountyTheme.of(context);
     return Container(
       width: size,
       height: size,
       decoration: ShapeDecoration(
-        color: BidBountyTheme.emerald,
+        color: t.primary,
         shape: RoundedSuperellipseBorder(
           borderRadius: BorderRadius.circular(size * 0.28),
         ),
       ),
       child: Icon(
         FlowbiteOutlineIcons.scale_balanced,
-        color: Colors.white,
+        color: t.onPrimary,
         size: size * 0.48,
       ),
     );
   }
 }
 
-/// Compact pill badge with custom background/foreground colors.
+/// Compact pill badge with explicit background/foreground colors.
 class PillTag extends StatelessWidget {
   const PillTag({
     super.key,
@@ -91,7 +91,7 @@ class PillTag extends StatelessWidget {
   }
 }
 
-/// Room status badge matching the Stitch screenshots (`LIVE`, `LOBBY`, `PAUSED`, etc.).
+/// Room status badge styled purely from [AppColorTokens].
 class RoomStatusBadge extends StatelessWidget {
   const RoomStatusBadge({super.key, required this.status});
 
@@ -99,38 +99,39 @@ class RoomStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = BidBountyTheme.of(context);
     switch (status.toUpperCase()) {
       case 'LIVE':
-        return const PillTag(
+        return PillTag(
           label: 'LIVE',
-          background: BidBountyTheme.emeraldTint,
-          foreground: BidBountyTheme.emerald,
-          borderColor: BidBountyTheme.emeraldBorder,
+          background: t.primarySoft,
+          foreground: t.onPrimarySoft,
+          borderColor: t.primary,
           leadingDot: true,
         );
       case 'LOBBY':
-        return const PillTag(
+        return PillTag(
           label: 'LOBBY',
-          background: BidBountyTheme.indigoTint,
-          foreground: BidBountyTheme.indigo,
+          background: t.catA.background,
+          foreground: t.catA.foreground,
         );
       case 'PAUSED':
-        return const PillTag(
+        return PillTag(
           label: 'PAUSED',
-          background: BidBountyTheme.amberTint,
-          foreground: BidBountyTheme.amber,
+          background: t.catS.background,
+          foreground: t.catS.foreground,
         );
       case 'COMPLETED':
-        return const PillTag(
+        return PillTag(
           label: 'COMPLETED',
-          background: BidBountyTheme.raised,
-          foreground: BidBountyTheme.inkSecondary,
+          background: t.surfaceMuted,
+          foreground: t.textSecondary,
         );
       default:
         return PillTag(
           label: status.toUpperCase(),
-          background: BidBountyTheme.raised,
-          foreground: BidBountyTheme.inkFaint,
+          background: t.surfaceMuted,
+          foreground: t.textSecondary,
         );
     }
   }
@@ -149,14 +150,15 @@ class CountdownRing extends StatelessWidget {
   final int totalSeconds;
   final double size;
 
-  Color get _ringColor {
-    if (secondsLeft <= 3) return BidBountyTheme.crimson;
-    if (secondsLeft <= 5) return BidBountyTheme.amber;
-    return BidBountyTheme.emerald;
-  }
-
   @override
   Widget build(BuildContext context) {
+    final t = BidBountyTheme.of(context);
+    final Color ringColor = secondsLeft <= 3
+        ? t.danger
+        : secondsLeft <= 5
+            ? t.catS.foreground
+            : t.primary;
+
     final progress = totalSeconds <= 0
         ? 0.0
         : (secondsLeft / totalSeconds).clamp(0.0, 1.0);
@@ -168,8 +170,8 @@ class CountdownRing extends StatelessWidget {
       child: CustomPaint(
         painter: _RingPainter(
           progress: progress,
-          color: _ringColor,
-          trackColor: BidBountyTheme.hairline,
+          color: ringColor,
+          trackColor: t.track,
         ),
         child: Center(
           child: Text(
@@ -177,7 +179,7 @@ class CountdownRing extends StatelessWidget {
             style: TextStyle(
               fontSize: size * 0.28,
               fontWeight: FontWeight.w800,
-              color: secondsLeft <= 3 ? BidBountyTheme.crimson : BidBountyTheme.ink,
+              color: secondsLeft <= 3 ? t.danger : t.textPrimary,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
@@ -231,7 +233,8 @@ class _RingPainter extends CustomPainter {
 
 /// Helper to build 1–2 uppercase initials for [GyAvatar].
 String initialsFrom(String value) {
-  final parts = value.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
+  final parts =
+      value.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
   if (parts.isEmpty) return 'BB';
   if (parts.length == 1) {
     final s = parts.first.toUpperCase();

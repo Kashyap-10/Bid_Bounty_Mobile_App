@@ -79,12 +79,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final t = BidBountyTheme.of(context);
     final previewInitials = initialsFrom(
       _nameController.text.trim().isEmpty ? 'AK' : _nameController.text,
     );
 
     return Scaffold(
-      backgroundColor: BidBountyTheme.canvas,
+      backgroundColor: t.background,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
@@ -106,11 +107,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       }
                     },
                   ),
-                  const PillTag(
+                  PillTag(
                     label: 'PROFILE',
-                    background: BidBountyTheme.surface,
-                    foreground: BidBountyTheme.inkSecondary,
-                    borderColor: BidBountyTheme.hairline,
+                    background: t.surface,
+                    foreground: t.textSecondary,
+                    borderColor: t.border,
                   ),
                 ],
               ),
@@ -126,10 +127,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         GyAvatar(
                           initials: previewInitials,
                           size: GyAvatarSize.lg,
-                          backgroundColor: BidBountyTheme.emerald,
+                          backgroundColor: t.primary,
                         ),
                         const SizedBox(width: 14),
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -139,15 +140,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   fontSize: 20,
                                   height: 1.2,
                                   fontWeight: FontWeight.w800,
-                                  color: BidBountyTheme.ink,
+                                  color: t.textPrimary,
                                 ),
                               ),
-                              SizedBox(height: 4),
+                              const SizedBox(height: 4),
                               Text(
                                 'This name appears in lobbies & squads.',
                                 style: TextStyle(
                                   fontSize: 12.5,
-                                  color: BidBountyTheme.inkSecondary,
+                                  color: t.textSecondary,
                                 ),
                               ),
                             ],

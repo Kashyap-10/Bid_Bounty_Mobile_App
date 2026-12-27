@@ -25,6 +25,15 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
   }
 
   Future<void> _join() async {
+    if (_codeCtrl.text.trim().isEmpty) {
+      setState(() => _error = 'Please enter an invite code.');
+      return;
+    }
+    if (_teamCtrl.text.trim().isEmpty) {
+      setState(() => _error = 'Please enter a unique team name.');
+      return;
+    }
+
     setState(() {
       _loading = true;
       _error = null;
@@ -46,14 +55,16 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final t = BidBountyTheme.of(context);
+
     return Scaffold(
-      backgroundColor: BidBountyTheme.canvas,
+      backgroundColor: t.background,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
-          child: Column(
-            children: [
-              Row(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+              child: Row(
                 children: [
                   GyIconButton(
                     icon: FlowbiteOutlineIcons.arrow_left,
@@ -63,67 +74,119 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
                     onPressed: () => Navigator.pop(context),
                   ),
                   const SizedBox(width: 12),
-                  const Text(
-                    'Join Room',
-                    style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w800,
-                      color: BidBountyTheme.ink,
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Join Room',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: t.textPrimary,
+                        ),
+                      ),
+                      Text(
+                        'Enter a friend\'s lobby code',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: t.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                children: [
+                  GyCard(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Invite Code',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: t.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: t.surfaceMuted,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: t.border),
+                          ),
+                          child: TextField(
+                            controller: _codeCtrl,
+                            textCapitalization: TextCapitalization.characters,
+                            textAlign: TextAlign.center,
+                            maxLength: 16,
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              color: t.primaryPressed,
+                              letterSpacing: 3,
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                            ),
+                            decoration: InputDecoration(
+                              hintText: 'AB12CD34',
+                              hintStyle: TextStyle(
+                                color: t.textSecondary,
+                                letterSpacing: 3,
+                              ),
+                              counterText: '',
+                              border: InputBorder.none,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Ask the room creator for the 8-character invite code.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: t.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        GyTextField(
+                          controller: _teamCtrl,
+                          label: 'Unique Team Name',
+                          hint: 'Chennai Titans',
+                          helper: 'Must be unique inside this auction room.',
+                          maxLength: 60,
+                          error: _error,
+                          onSubmitted: (_) => _join(),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 24),
-              GyCard(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Text(
-                      'Enter invite code',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        color: BidBountyTheme.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Ask the room creator for the 8-character code.',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: BidBountyTheme.inkSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    GyTextField(
-                      controller: _codeCtrl,
-                      label: 'Invite Code',
-                      hint: 'AB12CD34',
-                      maxLength: 16,
-                    ),
-                    const SizedBox(height: 14),
-                    GyTextField(
-                      controller: _teamCtrl,
-                      label: 'Unique Team Name',
-                      hint: 'Chennai Titans',
-                      maxLength: 60,
-                      error: _error,
-                      onSubmitted: (_) => _join(),
-                    ),
-                    const SizedBox(height: 18),
-                    GyButton(
-                      label: 'Join Lobby',
-                      size: GyButtonSize.lg,
-                      expand: true,
-                      loading: _loading,
-                      onPressed: _join,
-                    ),
-                  ],
-                ),
+            ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              decoration: BoxDecoration(
+                color: t.background,
+                border: Border(top: BorderSide(color: t.border)),
               ),
-            ],
-          ),
+              child: GyButton(
+                label: 'Join Lobby',
+                size: GyButtonSize.lg,
+                expand: true,
+                loading: _loading,
+                onPressed: _join,
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -29,82 +29,85 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final t = BidBountyTheme.of(context);
+
     return Scaffold(
-      backgroundColor: BidBountyTheme.canvas,
+      backgroundColor: t.background,
       body: SafeArea(
         child: SizedBox(
           width: double.infinity,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-            const Spacer(),
-            const BrandLogoMark(size: 76),
-            const SizedBox(height: 20),
-            const Text(
-              'Bid Bounty',
-              style: TextStyle(
-                fontSize: 30,
-                fontWeight: FontWeight.w800,
-                color: BidBountyTheme.ink,
-                letterSpacing: -0.5,
-              ),
-            ),
-            const SizedBox(height: 6),
-            const Text(
-              'Bid live. Build your XI. Beat your friends.',
-              style: TextStyle(
-                fontSize: 14,
-                color: BidBountyTheme.inkSecondary,
-              ),
-            ),
-            const Spacer(),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(
-                color: BidBountyTheme.surface,
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: BidBountyTheme.hairline),
-              ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    width: 8,
-                    height: 8,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: BidBountyTheme.emerald,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: 8),
-                  Text(
-                    'Checking session...',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: BidBountyTheme.inkSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
-            TextButton(
-              onPressed: () =>
-                  Navigator.pushReplacementNamed(context, '/onboarding'),
-              child: const Text(
-                'Continue to Onboarding',
+              const Spacer(),
+              const BrandLogoMark(size: 76),
+              const SizedBox(height: 20),
+              Text(
+                'Bid Bounty',
                 style: TextStyle(
-                  fontSize: 12.5,
-                  color: BidBountyTheme.emerald,
-                  decoration: TextDecoration.underline,
+                  fontSize: 30,
+                  fontWeight: FontWeight.w800,
+                  color: t.textPrimary,
+                  letterSpacing: -0.5,
                 ),
               ),
-            ),
-            const SizedBox(height: 20),
-          ],
+              const SizedBox(height: 6),
+              Text(
+                'Bid live. Build your XI. Beat your friends.',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: t.textSecondary,
+                ),
+              ),
+              const Spacer(),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: t.surface,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: t.border),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 8,
+                      height: 8,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: t.primary,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Checking session...',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: t.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextButton(
+                onPressed: () =>
+                    Navigator.pushReplacementNamed(context, '/onboarding'),
+                child: Text(
+                  'Continue to Onboarding',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: t.primaryPressed,
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
           ),
         ),
       ),

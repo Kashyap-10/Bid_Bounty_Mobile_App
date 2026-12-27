@@ -104,16 +104,16 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final t = BidBountyTheme.of(context);
     final isOtpStep = _sentPhone != null;
 
     return Scaffold(
-      backgroundColor: BidBountyTheme.canvas,
+      backgroundColor: t.background,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
           child: Column(
             children: [
-              // Top bar: back button + Phone / OTP step pill
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -139,9 +139,9 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
                   Container(
                     padding: const EdgeInsets.all(3),
                     decoration: BoxDecoration(
-                      color: BidBountyTheme.surface,
+                      color: t.surfaceMuted,
                       borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: BidBountyTheme.hairline),
+                      border: Border.all(color: t.border),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -162,10 +162,10 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
                   children: [
                     Text(
                       isOtpStep ? 'Verify your number' : 'Sign in to play',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 26,
                         fontWeight: FontWeight.w800,
-                        color: BidBountyTheme.ink,
+                        color: t.textPrimary,
                         letterSpacing: -0.4,
                       ),
                     ),
@@ -174,10 +174,10 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
                       isOtpStep
                           ? 'Enter the 6-digit code sent to $_sentPhone.'
                           : 'Enter your mobile number to receive a 6-digit verification code.',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13.5,
                         height: 1.4,
-                        color: BidBountyTheme.inkSecondary,
+                        color: t.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -229,9 +229,9 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
                                       _otpController.clear();
                                       _error = null;
                                     }),
-                            child: const Text(
+                            child: Text(
                               'Change number',
-                              style: TextStyle(color: BidBountyTheme.inkSecondary),
+                              style: TextStyle(color: t.textSecondary),
                             ),
                           ),
                           TextButton(
@@ -244,8 +244,8 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
                                   : 'Resend OTP',
                               style: TextStyle(
                                 color: _resendSeconds > 0
-                                    ? BidBountyTheme.inkFaint
-                                    : BidBountyTheme.emerald,
+                                    ? t.textSecondary
+                                    : t.primaryPressed,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -269,9 +269,9 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
                 isOtpStep
                     ? 'Did not receive it? Check spam or resend after cooldown.'
                     : 'Secure phone OTP login • No passwords needed',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
-                  color: BidBountyTheme.inkFaint,
+                  color: t.textSecondary,
                 ),
               ),
             ],
@@ -290,10 +290,11 @@ class _StepPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = BidBountyTheme.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       decoration: BoxDecoration(
-        color: active ? BidBountyTheme.raised : Colors.transparent,
+        color: active ? t.surface : Colors.transparent,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
@@ -301,7 +302,7 @@ class _StepPill extends StatelessWidget {
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w700,
-          color: active ? BidBountyTheme.ink : BidBountyTheme.inkFaint,
+          color: active ? t.textPrimary : t.textSecondary,
         ),
       ),
     );

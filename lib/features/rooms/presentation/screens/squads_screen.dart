@@ -16,6 +16,8 @@ class SquadsScreen extends StatefulWidget {
 class _SquadsScreenState extends State<SquadsScreen> {
   List<SquadViewModel> _squads = const [];
   int? _roomId;
+  int? _myUserId;
+  int _tab = 0;
   bool _loading = true;
   String? _error;
 
@@ -36,8 +38,17 @@ class _SquadsScreenState extends State<SquadsScreen> {
       _error = null;
     });
     try {
-      final squads = await ServiceLocator.roomRepository.getSquads(roomId);
-      if (mounted) setState(() => _squads = squads);
+      final results = await Future.wait([
+        ServiceLocator.roomRepository.getSquads(roomId),
+        ServiceLocator.authRepository.getMe(),
+      ]);
+      if (!mounted) return;
+      final squads = results[0] as List<SquadViewModel>;
+      final me = results[1] as dynamic;
+      setState(() {
+        _squads = squads;
+        _myUserId = me.id as int?;
+      });
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
     } finally {
@@ -45,15 +56,25 @@ class _SquadsScreenState extends State<SquadsScreen> {
     }
   }
 
+  SquadViewModel? get _mySquad {
+    if (_squads.isEmpty) return null;
+    for (final s in _squads) {
+      if (s.userId == _myUserId) return s;
+    }
+    return _squads.first;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final t = BidBountyTheme.of(context);
+
     return Scaffold(
-      backgroundColor: BidBountyTheme.canvas,
+      backgroundColor: t.background,
       body: SafeArea(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
               child: Row(
                 children: [
                   GyIconButton(
@@ -64,21 +85,21 @@ class _SquadsScreenState extends State<SquadsScreen> {
                     onPressed: () => Navigator.pop(context),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Squads',
                       style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.w800,
-                        color: BidBountyTheme.ink,
+                        color: t.textPrimary,
                       ),
                     ),
                   ),
-                  GyIconButton(
-                    icon: FlowbiteOutlineIcons.chart,
-                    shape: GyIconButtonShape.circle,
-                    variant: GyIconButtonVariant.outlined,
-                    size: GyIconButtonSize.sm,
+                  GyButton(
+                    label: 'Standings',
+                    variant: GyButtonVariant.outlined,
+                    size: GyButtonSize.sm,
+                    leading: const Icon(FlowbiteOutlineIcons.chart, size: 14),
                     onPressed: () => Navigator.pushNamed(
                       context,
                       '/leaderboard',
@@ -88,6 +109,18 @@ class _SquadsScreenState extends State<SquadsScreen> {
                 ],
               ),
             ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: GySegmentedControl<int>(
+                value: _tab,
+                onChanged: (v) => setState(() => _tab = v),
+                segments: const [
+                  GySegment(value: 0, label: 'My Squad'),
+                  GySegment(value: 1, label: 'All Squads'),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
             Expanded(
               child: _loading
                   ? const Center(child: GyRingLoader())
@@ -95,88 +128,298 @@ class _SquadsScreenState extends State<SquadsScreen> {
                       ? Center(
                           child: Text(
                             _error!,
-                            style: const TextStyle(color: BidBountyTheme.crimson),
+                            style: TextStyle(color: t.danger),
                           ),
                         )
-                      : ListView.separated(
-                          padding: const EdgeInsets.all(16),
-                          itemCount: _squads.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: 12),
-                          itemBuilder: (_, i) {
-                            final squad = _squads[i];
-                            return GyCard(
-                              padding: EdgeInsets.zero,
-                              child: ExpansionTile(
-                                title: Text(
-                                  squad.teamName,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    color: BidBountyTheme.ink,
-                                  ),
-                                ),
-                                subtitle: Text(
-                                  '${squad.squadCount}/${squad.squadSize} • Bal ₹${squad.balance} • Spent ₹${squad.spent}',
-                                  style: const TextStyle(
-                                    fontSize: 12.5,
-                                    color: BidBountyTheme.inkSecondary,
-                                  ),
-                                ),
-                                children: squad.players.isEmpty
-                                    ? const [
-                                        Padding(
-                                          padding: EdgeInsets.all(16),
-                                          child: Text(
-                                            'No players bought yet.',
-                                            style: TextStyle(
-                                              color: BidBountyTheme.inkFaint,
-                                            ),
-                                          ),
-                                        ),
-                                      ]
-                                    : squad.players
-                                        .map(
-                                          (p) => ListTile(
-                                            title: Text(
-                                              p.name,
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.w700,
-                                                color: BidBountyTheme.ink,
-                                              ),
-                                            ),
-                                            subtitle: Row(
-                                              children: [
-                                                Text(p.realTeam),
-                                                const SizedBox(width: 6),
-                                                PillTag(
-                                                  label: p.role,
-                                                  background:
-                                                      BidBountyTheme.indigoTint,
-                                                  foreground:
-                                                      BidBountyTheme.indigo,
-                                                ),
-                                              ],
-                                            ),
-                                            trailing: Text(
-                                              '₹${p.price}',
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.w800,
-                                                color: BidBountyTheme.emerald,
-                                                fontFeatures: [
-                                                  FontFeature.tabularFigures(),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                        )
-                                        .toList(),
-                              ),
-                            );
-                          },
-                        ),
+                      : _tab == 0
+                          ? _buildMySquad()
+                          : _buildAllSquads(),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildMySquad() {
+    final t = BidBountyTheme.of(context);
+    final squad = _mySquad;
+    if (squad == null) {
+      return Center(
+        child: Text(
+          'No squad found yet.',
+          style: TextStyle(color: t.textSecondary),
+        ),
+      );
+    }
+
+    final progress = squad.squadSize == 0
+        ? 0.0
+        : (squad.squadCount / squad.squadSize).clamp(0.0, 1.0);
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      children: [
+        GyCard(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          squad.teamName,
+                          style: TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
+                            color: t.textPrimary,
+                          ),
+                        ),
+                        Text(
+                          squad.displayName,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: t.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  PillTag(
+                    label: '${squad.squadCount} / ${squad.squadSize}',
+                    background: t.primarySoft,
+                    foreground: t.onPrimarySoft,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 7,
+                  backgroundColor: t.track,
+                  valueColor: AlwaysStoppedAnimation(t.primary),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'REMAINING',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: t.textSecondary,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '₹${squad.balance}',
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: t.primaryPressed,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'TOTAL SPENT',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: t.textSecondary,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '₹${squad.spent}',
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: t.textPrimary,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        if (squad.players.isEmpty)
+          GyCard(
+            padding: const EdgeInsets.all(24),
+            child: Center(
+              child: Text(
+                'No players bought yet.',
+                style: TextStyle(color: t.textSecondary),
+              ),
+            ),
+          )
+        else
+          GyCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (var i = 0; i < squad.players.length; i++) ...[
+                  _PlayerRow(player: squad.players[i]),
+                  if (i < squad.players.length - 1) const GyDivider(),
+                ],
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildAllSquads() {
+    final t = BidBountyTheme.of(context);
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      itemCount: _squads.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      itemBuilder: (_, i) {
+        final squad = _squads[i];
+        return GyCard(
+          padding: EdgeInsets.zero,
+          child: ExpansionTile(
+            shape: const Border(),
+            title: Text(
+              squad.teamName,
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                color: t.textPrimary,
+              ),
+            ),
+            subtitle: Text(
+              '${squad.squadCount}/${squad.squadSize} • Bal ₹${squad.balance} • Spent ₹${squad.spent}',
+              style: TextStyle(
+                fontSize: 12.5,
+                color: t.textSecondary,
+              ),
+            ),
+            children: squad.players.isEmpty
+                ? [
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(
+                        'No players bought yet.',
+                        style: TextStyle(color: t.textSecondary),
+                      ),
+                    ),
+                  ]
+                : [
+                    for (var j = 0; j < squad.players.length; j++) ...[
+                      const GyDivider(),
+                      _PlayerRow(player: squad.players[j]),
+                    ],
+                  ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _PlayerRow extends StatelessWidget {
+  const _PlayerRow({required this.player});
+
+  final SquadPlayerModel player;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = BidBountyTheme.of(context);
+    final catColors = t.categoryColors(player.categoryCode);
+    final roleColors = t.roleChip;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  player.name,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
+                    color: t.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      player.realTeam,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: t.textSecondary,
+                      ),
+                    ),
+                    PillTag(
+                      label: player.role,
+                      background: roleColors.background,
+                      foreground: roleColors.foreground,
+                    ),
+                    PillTag(
+                      label: player.categoryCode,
+                      background: catColors.background,
+                      foreground: catColors.foreground,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '₹${player.price}',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: t.textPrimary,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'R${player.round}',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: t.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

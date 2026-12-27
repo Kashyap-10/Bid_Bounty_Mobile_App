@@ -187,6 +187,7 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final t = BidBountyTheme.of(context);
     final snap = _snapshot;
     final lot = _lot;
     final me = _myMember;
@@ -194,8 +195,9 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
     final nextBid = lot?.effectiveNextBid ?? 0;
     final isLeading =
         lot != null && snap != null && lot.leaderId == snap.myMemberId;
-    final hasSkipped =
-        lot != null && snap != null && lot.skippedMemberIds.contains(snap.myMemberId);
+    final hasSkipped = lot != null &&
+        snap != null &&
+        lot.skippedMemberIds.contains(snap.myMemberId);
     final squadSize = snap?.squadSize ?? 11;
     final myBalance = me?.balance ?? 0;
     final mySquadCount = me?.squadCount ?? 0;
@@ -203,11 +205,10 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
     final maxSafe = emptySlots <= 0 ? 0 : myBalance;
 
     return Scaffold(
-      backgroundColor: BidBountyTheme.canvas,
+      backgroundColor: t.background,
       body: SafeArea(
         child: Column(
           children: [
-            // Top bar matching Stitch Live Auction Room
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
               child: Row(
@@ -227,10 +228,10 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
                           child: Text(
                             snap?.name ?? 'Live Auction',
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 16.5,
                               fontWeight: FontWeight.w800,
-                              color: BidBountyTheme.ink,
+                              color: t.textPrimary,
                             ),
                           ),
                         ),
@@ -279,15 +280,15 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
             ),
             Expanded(
               child: lot == null
-                  ? const Center(
+                  ? Center(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          GyRingLoader(),
-                          SizedBox(height: 12),
+                          const GyRingLoader(),
+                          const SizedBox(height: 12),
                           Text(
                             'Waiting for next lot...',
-                            style: TextStyle(color: BidBountyTheme.inkSecondary),
+                            style: TextStyle(color: t.textSecondary),
                           ),
                         ],
                       ),
@@ -295,7 +296,6 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
                   : ListView(
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                       children: [
-                        // BALANCE | SQUAD | MAX SAFE strip
                         GyCard(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 14,
@@ -307,40 +307,35 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
                                 child: _StatMini(
                                   label: 'BALANCE',
                                   value: '₹$myBalance',
-                                  valueColor: BidBountyTheme.emerald,
+                                  valueColor: t.primaryPressed,
                                 ),
                               ),
-                              const SizedBox(
+                              SizedBox(
                                 height: 28,
-                                child: VerticalDivider(
-                                  color: BidBountyTheme.hairline,
-                                ),
+                                child: VerticalDivider(color: t.border),
                               ),
                               Expanded(
                                 child: _StatMini(
                                   label: 'SQUAD',
                                   value: '$mySquadCount / $squadSize',
-                                  valueColor: BidBountyTheme.ink,
+                                  valueColor: t.textPrimary,
                                 ),
                               ),
-                              const SizedBox(
+                              SizedBox(
                                 height: 28,
-                                child: VerticalDivider(
-                                  color: BidBountyTheme.hairline,
-                                ),
+                                child: VerticalDivider(color: t.border),
                               ),
                               Expanded(
                                 child: _StatMini(
                                   label: 'MAX SAFE',
                                   value: '₹$maxSafe',
-                                  valueColor: BidBountyTheme.amber,
+                                  valueColor: t.catS.foreground,
                                 ),
                               ),
                             ],
                           ),
                         ),
                         const SizedBox(height: 14),
-                        // Hero Player Spotlight Card
                         GyCard(
                           padding: const EdgeInsets.all(18),
                           child: Column(
@@ -350,29 +345,35 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
                                 children: [
                                   PillTag(
                                     label: 'ROUND ${lot.round}',
-                                    background: BidBountyTheme.raised,
-                                    foreground: BidBountyTheme.inkSecondary,
+                                    background: t.surfaceMuted,
+                                    foreground: t.textSecondary,
                                   ),
                                   const SizedBox(width: 6),
-                                  PillTag(
-                                    label: 'CAT ${lot.player.categoryCode}',
-                                    background: BidBountyTheme.amberTint,
-                                    foreground: BidBountyTheme.amber,
+                                  Builder(
+                                    builder: (_) {
+                                      final cat =
+                                          t.categoryColors(lot.player.categoryCode);
+                                      return PillTag(
+                                        label: 'CAT ${lot.player.categoryCode}',
+                                        background: cat.background,
+                                        foreground: cat.foreground,
+                                      );
+                                    },
                                   ),
                                   const SizedBox(width: 6),
                                   PillTag(
                                     label: lot.player.role,
-                                    background: BidBountyTheme.indigoTint,
-                                    foreground: BidBountyTheme.indigo,
+                                    background: t.roleChip.background,
+                                    foreground: t.roleChip.foreground,
                                   ),
                                   const Spacer(),
                                   Text(
                                     'LOT #${lot.position.toString().padLeft(2, '0')}',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w700,
-                                      color: BidBountyTheme.inkFaint,
-                                      fontFeatures: [
+                                      color: t.textSecondary,
+                                      fontFeatures: const [
                                         FontFeature.tabularFigures(),
                                       ],
                                     ),
@@ -390,19 +391,19 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
                                       children: [
                                         Text(
                                           lot.player.name,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 26,
                                             fontWeight: FontWeight.w800,
-                                            color: BidBountyTheme.ink,
+                                            color: t.textPrimary,
                                             letterSpacing: -0.5,
                                           ),
                                         ),
                                         const SizedBox(height: 2),
                                         Text(
                                           lot.player.realTeam,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 14,
-                                            color: BidBountyTheme.inkSecondary,
+                                            color: t.textSecondary,
                                           ),
                                         ),
                                         const SizedBox(height: 8),
@@ -410,19 +411,18 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
                                           children: [
                                             Text(
                                               'Base ₹${lot.player.basePrice}',
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 fontSize: 12.5,
-                                                color:
-                                                    BidBountyTheme.inkSecondary,
+                                                color: t.textSecondary,
                                               ),
                                             ),
                                             const SizedBox(width: 10),
                                             Text(
                                               '+₹${lot.player.increment} min step',
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 fontSize: 12.5,
                                                 fontWeight: FontWeight.w600,
-                                                color: BidBountyTheme.emerald,
+                                                color: t.primaryPressed,
                                               ),
                                             ),
                                           ],
@@ -439,17 +439,14 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
                                 ],
                               ),
                               const SizedBox(height: 18),
-                              // Current Bid emerald box
                               Container(
                                 width: double.infinity,
                                 padding: const EdgeInsets.all(16),
                                 decoration: BoxDecoration(
-                                  color: BidBountyTheme.emeraldTint,
+                                  color: t.primarySoft,
                                   borderRadius: BorderRadius.circular(18),
                                   border: Border.all(
-                                    color: isLeading
-                                        ? BidBountyTheme.emerald
-                                        : BidBountyTheme.emeraldBorder,
+                                    color: isLeading ? t.primary : t.border,
                                   ),
                                 ),
                                 child: Row(
@@ -463,11 +460,10 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
                                             lot.currentBid == null
                                                 ? 'STARTING BID'
                                                 : 'CURRENT BID',
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 10.5,
                                               fontWeight: FontWeight.w700,
-                                              color:
-                                                  BidBountyTheme.inkSecondary,
+                                              color: t.onPrimarySoft,
                                               letterSpacing: 0.6,
                                             ),
                                           ),
@@ -477,10 +473,10 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
                                                 lot.player.basePrice,
                                             prefix: '₹',
                                             animateOnMount: false,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 32,
                                               fontWeight: FontWeight.w800,
-                                              color: BidBountyTheme.emerald,
+                                              color: t.primaryPressed,
                                               letterSpacing: -0.6,
                                             ),
                                           ),
@@ -494,19 +490,18 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
                                         children: [
                                           Text(
                                             lot.leaderTeamName ?? 'Leader',
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 14,
                                               fontWeight: FontWeight.w800,
-                                              color: BidBountyTheme.ink,
+                                              color: t.textPrimary,
                                             ),
                                           ),
                                           const SizedBox(height: 6),
                                           if (isLeading)
-                                            const PillTag(
+                                            PillTag(
                                               label: 'You are leading',
-                                              background:
-                                                  BidBountyTheme.emerald,
-                                              foreground: Colors.white,
+                                              background: t.primary,
+                                              foreground: t.onPrimary,
                                             ),
                                         ],
                                       ),
@@ -517,14 +512,13 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
                           ),
                         ),
                         const SizedBox(height: 18),
-                        // TABLE STATUS pills
                         if (snap != null && snap.members.isNotEmpty) ...[
-                          const Text(
+                          Text(
                             'TABLE STATUS',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
-                              color: BidBountyTheme.inkFaint,
+                              color: t.textSecondary,
                               letterSpacing: 0.7,
                             ),
                           ),
@@ -539,8 +533,8 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
                               if (leading) {
                                 return PillTag(
                                   label: m.teamName,
-                                  background: BidBountyTheme.emerald,
-                                  foreground: Colors.white,
+                                  background: t.primary,
+                                  foreground: t.onPrimary,
                                   leadingIcon: FlowbiteOutlineIcons.fire,
                                 );
                               }
@@ -549,12 +543,12 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
                                     ? '${m.teamName} • Skipped'
                                     : m.teamName,
                                 background: skipped
-                                    ? BidBountyTheme.raised
-                                    : BidBountyTheme.surface,
+                                    ? t.surfaceMuted
+                                    : t.surface,
                                 foreground: skipped
-                                    ? BidBountyTheme.inkFaint
-                                    : BidBountyTheme.ink,
-                                borderColor: BidBountyTheme.hairline,
+                                    ? t.textSecondary
+                                    : t.textPrimary,
+                                borderColor: t.border,
                               );
                             }).toList(),
                           ),
@@ -564,16 +558,16 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: BidBountyTheme.amberTint,
+                              color: t.catS.background,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
                               _statusMessage!,
                               textAlign: TextAlign.center,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
-                                color: BidBountyTheme.amber,
+                                color: t.catS.foreground,
                               ),
                             ),
                           ),
@@ -581,15 +575,12 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
                       ],
                     ),
             ),
-            // Sticky bottom bidding console
             if (lot != null)
               Container(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                decoration: const BoxDecoration(
-                  color: BidBountyTheme.surface,
-                  border: Border(
-                    top: BorderSide(color: BidBountyTheme.hairline),
-                  ),
+                decoration: BoxDecoration(
+                  color: t.background,
+                  border: Border(top: BorderSide(color: t.border)),
                 ),
                 child: Row(
                   children: [
@@ -613,8 +604,8 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
                           FlowbiteOutlineIcons.scale_balanced,
                           size: 18,
                           color: (!_isPaused && !isLeading && !hasSkipped)
-                              ? Colors.white
-                              : BidBountyTheme.inkFaint,
+                              ? t.onPrimary
+                              : t.textSecondary,
                         ),
                         enabled: !_isPaused && !isLeading && !hasSkipped,
                         onPressed: () =>
@@ -644,6 +635,7 @@ class _StatMini extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = BidBountyTheme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 6),
       child: Column(
@@ -651,10 +643,10 @@ class _StatMini extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w700,
-              color: BidBountyTheme.inkFaint,
+              color: t.textSecondary,
               letterSpacing: 0.5,
             ),
           ),

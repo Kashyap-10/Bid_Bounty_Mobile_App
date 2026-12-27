@@ -16,9 +16,10 @@ class CreateRoomScreen extends StatefulWidget {
 class _CreateRoomScreenState extends State<CreateRoomScreen> {
   final _nameCtrl = TextEditingController();
   final _teamCtrl = TextEditingController();
-  final _membersCtrl = TextEditingController(text: '6');
   final _walletCtrl = TextEditingController(text: '1000');
-  final _squadCtrl = TextEditingController(text: '11');
+
+  int _maxMembers = 8;
+  int _squadSize = 11;
 
   List<TournamentModel> _tournaments = const [];
   int? _selectedTournamentId;
@@ -36,9 +37,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
   void dispose() {
     _nameCtrl.dispose();
     _teamCtrl.dispose();
-    _membersCtrl.dispose();
     _walletCtrl.dispose();
-    _squadCtrl.dispose();
     super.dispose();
   }
 
@@ -71,6 +70,12 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
       setState(() => _error = 'Please select an active tournament.');
       return;
     }
+    final wallet = int.tryParse(_walletCtrl.text.trim()) ?? 0;
+    if (wallet <= 0) {
+      setState(() => _error = 'Enter a valid positive wallet amount.');
+      return;
+    }
+
     setState(() {
       _loading = true;
       _error = null;
@@ -79,9 +84,9 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
       final room = await ServiceLocator.roomRepository.createRoom(
         tournamentId: tournamentId,
         name: _nameCtrl.text,
-        maxMembers: int.tryParse(_membersCtrl.text.trim()) ?? 6,
-        wallet: int.tryParse(_walletCtrl.text.trim()) ?? 1000,
-        squadSize: int.tryParse(_squadCtrl.text.trim()) ?? 11,
+        maxMembers: _maxMembers,
+        wallet: wallet,
+        squadSize: _squadSize,
         teamName: _teamCtrl.text,
       );
       if (mounted) {
@@ -96,10 +101,13 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final t = BidBountyTheme.of(context);
     final selected = _selectedTournament;
+    final minWallet =
+        selected != null ? _squadSize * selected.lowestBasePrice : null;
 
     return Scaffold(
-      backgroundColor: BidBountyTheme.canvas,
+      backgroundColor: t.background,
       body: SafeArea(
         child: Column(
           children: [
@@ -115,13 +123,25 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                     onPressed: () => Navigator.pop(context),
                   ),
                   const SizedBox(width: 12),
-                  const Text(
-                    'Create Room',
-                    style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w800,
-                      color: BidBountyTheme.ink,
-                    ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Create Room',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: t.textPrimary,
+                        ),
+                      ),
+                      Text(
+                        'Rules freeze once created',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: t.textSecondary,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -131,35 +151,50 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                 children: [
                   GyCard(
-                    padding: const EdgeInsets.all(18),
+                    padding: const EdgeInsets.all(16),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        Text(
+                          'Tournament',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: t.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
                         if (_loadingTournaments)
-                          const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 12),
-                            child: GySkeleton(height: 48, radius: 14),
-                          )
+                          const GySkeleton(height: 48, radius: 14)
                         else ...[
                           DropdownButtonFormField<int>(
                             initialValue: _selectedTournamentId,
                             decoration: InputDecoration(
-                              labelText: 'Tournament',
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 12,
+                              ),
                               filled: true,
-                              fillColor: BidBountyTheme.raised,
-                              border: OutlineInputBorder(
+                              fillColor: t.surfaceMuted,
+                              enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(14),
-                                borderSide: const BorderSide(
-                                  color: BidBountyTheme.hairline,
-                                ),
+                                borderSide: BorderSide(color: t.border),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                borderSide: BorderSide(color: t.primary),
                               ),
                             ),
                             items: _tournaments
                                 .map(
-                                  (t) => DropdownMenuItem<int>(
-                                    value: t.id,
+                                  (tour) => DropdownMenuItem<int>(
+                                    value: tour.id,
                                     child: Text(
-                                      '${t.name} (${t.playerCount} players)',
+                                      '${tour.name} • ${tour.playerCount} players',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        color: t.textPrimary,
+                                      ),
                                     ),
                                   ),
                                 )
@@ -169,65 +204,101 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                           ),
                           if (selected != null &&
                               selected.categories.isNotEmpty) ...[
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 12),
+                            Text(
+                              'CATEGORY BASE PRICES',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: t.textSecondary,
+                                letterSpacing: 0.6,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
                             Wrap(
                               spacing: 6,
                               runSpacing: 6,
-                              children: selected.categories
-                                  .map(
-                                    (c) => PillTag(
-                                      label: '${c.code}: ₹${c.basePrice}',
-                                      background: BidBountyTheme.raised,
-                                      foreground: BidBountyTheme.inkSecondary,
-                                    ),
-                                  )
-                                  .toList(),
+                              children: selected.categories.map((c) {
+                                final pair = t.categoryColors(c.code);
+                                return PillTag(
+                                  label: '${c.code}: ₹${c.basePrice}',
+                                  background: pair.background,
+                                  foreground: pair.foreground,
+                                );
+                              }).toList(),
                             ),
                           ],
                         ],
-                        const SizedBox(height: 14),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  GyCard(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
                         GyTextField(
                           controller: _nameCtrl,
                           label: 'Room Name',
                           hint: 'Office League',
                           maxLength: 100,
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 14),
                         GyTextField(
                           controller: _teamCtrl,
                           label: 'Your Team Name',
                           hint: 'Mumbai Strikers',
                           maxLength: 60,
                         ),
-                        const SizedBox(height: 12),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  GyCard(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
                         Row(
                           children: [
                             Expanded(
-                              child: GyTextField(
-                                controller: _membersCtrl,
-                                label: 'Max Members',
-                                hint: '2–20',
-                                keyboardType: TextInputType.number,
+                              child: _StepperBox(
+                                label: 'MAX MEMBERS (2-20)',
+                                value: _maxMembers,
+                                min: 2,
+                                max: 20,
+                                onChanged: (v) =>
+                                    setState(() => _maxMembers = v),
                               ),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
-                              child: GyTextField(
-                                controller: _squadCtrl,
-                                label: 'Squad Size',
-                                hint: '1–30',
-                                keyboardType: TextInputType.number,
+                              child: _StepperBox(
+                                label: 'SQUAD SIZE (1-30)',
+                                value: _squadSize,
+                                min: 1,
+                                max: 30,
+                                onChanged: (v) =>
+                                    setState(() => _squadSize = v),
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 14),
                         GyTextField(
                           controller: _walletCtrl,
                           label: 'Wallet per Member',
                           hint: '1000',
-                          helper: selected != null
-                              ? 'Must be ≥ squadSize × ₹${selected.lowestBasePrice}'
+                          prefix: Text(
+                            '₹',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: t.textSecondary,
+                            ),
+                          ),
+                          helper: minWallet != null
+                              ? 'Min required: squadSize × lowestBasePrice (₹$minWallet)'
                               : null,
                           error: _error,
                           keyboardType: TextInputType.number,
@@ -240,11 +311,9 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
             ),
             Container(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-              decoration: const BoxDecoration(
-                color: BidBountyTheme.surface,
-                border: Border(
-                  top: BorderSide(color: BidBountyTheme.hairline),
-                ),
+              decoration: BoxDecoration(
+                color: t.background,
+                border: Border(top: BorderSide(color: t.border)),
               ),
               child: GyButton(
                 label: 'Create Room',
@@ -257,6 +326,81 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _StepperBox extends StatelessWidget {
+  const _StepperBox({
+    required this.label,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.onChanged,
+  });
+
+  final String label;
+  final int value;
+  final int min;
+  final int max;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = BidBountyTheme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 10.5,
+            fontWeight: FontWeight.w700,
+            color: t.textSecondary,
+            letterSpacing: 0.4,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Container(
+          height: 46,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          decoration: BoxDecoration(
+            color: t.surfaceMuted,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: t.border),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              GyIconButton(
+                icon: FlowbiteOutlineIcons.minus,
+                shape: GyIconButtonShape.circle,
+                variant: GyIconButtonVariant.outlined,
+                size: GyIconButtonSize.sm,
+                enabled: value > min,
+                onPressed: () => onChanged(value - 1),
+              ),
+              Text(
+                '$value',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: t.textPrimary,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              GyIconButton(
+                icon: FlowbiteOutlineIcons.plus,
+                shape: GyIconButtonShape.circle,
+                variant: GyIconButtonVariant.outlined,
+                size: GyIconButtonSize.sm,
+                enabled: value < max,
+                onPressed: () => onChanged(value + 1),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

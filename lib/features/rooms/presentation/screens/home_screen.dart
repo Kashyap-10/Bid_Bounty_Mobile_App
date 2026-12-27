@@ -67,13 +67,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final t = BidBountyTheme.of(context);
     final activeCount = _rooms
         .where((r) =>
             r.status == 'LIVE' || r.status == 'LOBBY' || r.status == 'PAUSED')
         .length;
 
     return Scaffold(
-      backgroundColor: BidBountyTheme.canvas,
+      backgroundColor: t.background,
       body: Stack(
         children: [
           SafeArea(
@@ -84,12 +85,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
                   child: Row(
                     children: [
-                      const Text(
+                      Text(
                         'Rooms',
                         style: TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.w800,
-                          color: BidBountyTheme.ink,
+                          color: t.textPrimary,
                           letterSpacing: -0.3,
                         ),
                       ),
@@ -111,7 +112,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: GyAvatar(
                           initials: _userInitials,
                           size: GyAvatarSize.sm,
-                          backgroundColor: BidBountyTheme.raised,
+                          backgroundColor: t.surfaceMuted,
                         ),
                       ),
                     ],
@@ -119,7 +120,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 Expanded(
                   child: RefreshIndicator(
-                    color: BidBountyTheme.emerald,
+                    color: t.primary,
                     onRefresh: _loadData,
                     child: _buildContent(activeCount),
                   ),
@@ -134,7 +135,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 onTap: () => setState(() => _fabOpen = false),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
-                  color: BidBountyTheme.ink.withValues(alpha: 0.22),
+                  color: t.textPrimary.withValues(alpha: 0.22),
                 ),
               ),
             ),
@@ -150,6 +151,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildContent(int activeCount) {
+    final t = BidBountyTheme.of(context);
+
     if (_loading) {
       return ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
@@ -170,19 +173,19 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Could not load rooms',
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: BidBountyTheme.crimson,
+                    color: t.danger,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   _error!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
-                    color: BidBountyTheme.inkSecondary,
+                    color: t.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -208,33 +211,33 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               SizedBox(
                 height: constraints.maxHeight,
-                child: const Column(
+                child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(
                       FlowbiteOutlineIcons.users_group,
                       size: 44,
-                      color: BidBountyTheme.inkFaint,
+                      color: t.textSecondary,
                     ),
-                    SizedBox(height: 14),
+                    const SizedBox(height: 14),
                     Text(
                       'No rooms yet',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w800,
-                        color: BidBountyTheme.ink,
+                        color: t.textPrimary,
                         letterSpacing: -0.3,
                       ),
                     ),
-                    SizedBox(height: 6),
+                    const SizedBox(height: 6),
                     Text(
                       'Tap + to create a room or join one with an invite code.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 14,
                         height: 1.4,
-                        color: BidBountyTheme.inkSecondary,
+                        color: t.textSecondary,
                       ),
                     ),
                   ],
@@ -279,6 +282,7 @@ class _ExpandableRoomFab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = BidBountyTheme.of(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -305,24 +309,24 @@ class _ExpandableRoomFab extends StatelessWidget {
             width: 58,
             height: 58,
             decoration: ShapeDecoration(
-              color: BidBountyTheme.emerald,
+              color: t.primary,
               shape: RoundedSuperellipseBorder(
                 borderRadius: BorderRadius.circular(18),
               ),
-              shadows: const [
+              shadows: [
                 BoxShadow(
-                  color: Color(0x330B6B4F),
+                  color: t.primary.withValues(alpha: 0.28),
                   blurRadius: 16,
-                  offset: Offset(0, 6),
+                  offset: const Offset(0, 6),
                 ),
               ],
             ),
             child: AnimatedRotation(
               turns: open ? 0.125 : 0,
               duration: const Duration(milliseconds: 180),
-              child: const Icon(
+              child: Icon(
                 FlowbiteOutlineIcons.plus,
-                color: Colors.white,
+                color: t.onPrimary,
                 size: 24,
               ),
             ),
@@ -348,8 +352,9 @@ class _FabActionPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = primary ? BidBountyTheme.emerald : BidBountyTheme.surface;
-    final fg = primary ? Colors.white : BidBountyTheme.ink;
+    final t = BidBountyTheme.of(context);
+    final bg = primary ? t.primary : t.surface;
+    final fg = primary ? t.onPrimary : t.textPrimary;
 
     return GyPressable(
       onTap: onTap,
@@ -359,15 +364,13 @@ class _FabActionPill extends StatelessWidget {
           color: bg,
           shape: RoundedSuperellipseBorder(
             borderRadius: BorderRadius.circular(16),
-            side: primary
-                ? BorderSide.none
-                : const BorderSide(color: BidBountyTheme.hairline),
+            side: primary ? BorderSide.none : BorderSide(color: t.border),
           ),
-          shadows: const [
+          shadows: [
             BoxShadow(
-              color: Color(0x1810231B),
+              color: t.textPrimary.withValues(alpha: 0.09),
               blurRadius: 14,
-              offset: Offset(0, 4),
+              offset: const Offset(0, 4),
             ),
           ],
         ),
@@ -399,6 +402,7 @@ class _RoomCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = BidBountyTheme.of(context);
     return GyCard(
       onTap: onTap,
       padding: const EdgeInsets.all(16),
@@ -410,10 +414,10 @@ class _RoomCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   room.name,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
-                    color: BidBountyTheme.ink,
+                    color: t.textPrimary,
                   ),
                 ),
               ),
@@ -423,9 +427,9 @@ class _RoomCard extends StatelessWidget {
           const SizedBox(height: 3),
           Text(
             '${room.tournamentName} • ${room.memberCount}/${room.maxMembers} members',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12.5,
-              color: BidBountyTheme.inkSecondary,
+              color: t.textSecondary,
             ),
           ),
           const Padding(
@@ -437,27 +441,27 @@ class _RoomCard extends StatelessWidget {
             children: [
               Text(
                 '${room.myTeamName} • ₹${room.myBalance}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: BidBountyTheme.inkSecondary,
-                  fontFeatures: [FontFeature.tabularFigures()],
+                  color: t.textSecondary,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: BidBountyTheme.raised,
+                  color: t.primarySoft,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   room.inviteCode,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
-                    color: BidBountyTheme.inkSecondary,
+                    color: t.onPrimarySoft,
                     letterSpacing: 0.6,
-                    fontFeatures: [FontFeature.tabularFigures()],
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ),
