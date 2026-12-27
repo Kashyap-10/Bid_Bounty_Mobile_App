@@ -13,6 +13,9 @@ dependencies:
   flutter_secure_storage: ^9.2.4
   web_socket_channel: ^3.0.1
   uuid: ^4.5.1
+  graveyard: ^0.3.0
+  material_ui: ^1.14.0
+  flowbite_icons: ^0.0.3
 
 dev_dependencies:
   flutter_test:

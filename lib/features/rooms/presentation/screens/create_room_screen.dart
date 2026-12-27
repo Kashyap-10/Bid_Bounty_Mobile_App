@@ -1,5 +1,9 @@
+import 'package:flowbite_icons/flowbite_icons.dart';
 import 'package:flutter/material.dart';
+import 'package:graveyard/graveyard.dart';
 import '../../../../core/di/service_locator.dart';
+import '../../../../core/theme/bid_bounty_theme.dart';
+import '../../../../core/theme/bid_bounty_widgets.dart';
 import '../../../tournaments/data/models/tournament_models.dart';
 
 class CreateRoomScreen extends StatefulWidget {
@@ -54,6 +58,13 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
     }
   }
 
+  TournamentModel? get _selectedTournament {
+    for (final t in _tournaments) {
+      if (t.id == _selectedTournamentId) return t;
+    }
+    return null;
+  }
+
   Future<void> _create() async {
     final tournamentId = _selectedTournamentId;
     if (tournamentId == null) {
@@ -85,61 +96,166 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final selected = _selectedTournament;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Create Room')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (_loadingTournaments)
-            const LinearProgressIndicator()
-          else
-            DropdownButtonFormField<int>(
-              initialValue: _selectedTournamentId,
-              decoration: const InputDecoration(labelText: 'Tournament'),
-              items: _tournaments
-                  .map(
-                    (t) => DropdownMenuItem<int>(
-                      value: t.id,
-                      child: Text('${t.name} (${t.playerCount} players)'),
+      backgroundColor: BidBountyTheme.canvas,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+              child: Row(
+                children: [
+                  GyIconButton(
+                    icon: FlowbiteOutlineIcons.arrow_left,
+                    shape: GyIconButtonShape.circle,
+                    variant: GyIconButtonVariant.outlined,
+                    size: GyIconButtonSize.sm,
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                  const SizedBox(width: 12),
+                  const Text(
+                    'Create Room',
+                    style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                      color: BidBountyTheme.ink,
                     ),
-                  )
-                  .toList(),
-              onChanged: (v) => setState(() => _selectedTournamentId = v),
+                  ),
+                ],
+              ),
             ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _nameCtrl,
-            decoration: const InputDecoration(labelText: 'Room Name'),
-          ),
-          TextField(
-            controller: _teamCtrl,
-            decoration: const InputDecoration(labelText: 'Your Team Name'),
-          ),
-          TextField(
-            controller: _membersCtrl,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Max Members (2–20)'),
-          ),
-          TextField(
-            controller: _walletCtrl,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Wallet per Member'),
-          ),
-          TextField(
-            controller: _squadCtrl,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Squad Size (1–30)'),
-          ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: _loading ? null : _create,
-            child: const Text('Create Room'),
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: 12),
-            Text(_error!, style: const TextStyle(color: Colors.redAccent)),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                children: [
+                  GyCard(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (_loadingTournaments)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 12),
+                            child: GySkeleton(height: 48, radius: 14),
+                          )
+                        else ...[
+                          DropdownButtonFormField<int>(
+                            initialValue: _selectedTournamentId,
+                            decoration: InputDecoration(
+                              labelText: 'Tournament',
+                              filled: true,
+                              fillColor: BidBountyTheme.raised,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                borderSide: const BorderSide(
+                                  color: BidBountyTheme.hairline,
+                                ),
+                              ),
+                            ),
+                            items: _tournaments
+                                .map(
+                                  (t) => DropdownMenuItem<int>(
+                                    value: t.id,
+                                    child: Text(
+                                      '${t.name} (${t.playerCount} players)',
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (v) =>
+                                setState(() => _selectedTournamentId = v),
+                          ),
+                          if (selected != null &&
+                              selected.categories.isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: selected.categories
+                                  .map(
+                                    (c) => PillTag(
+                                      label: '${c.code}: ₹${c.basePrice}',
+                                      background: BidBountyTheme.raised,
+                                      foreground: BidBountyTheme.inkSecondary,
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
+                          ],
+                        ],
+                        const SizedBox(height: 14),
+                        GyTextField(
+                          controller: _nameCtrl,
+                          label: 'Room Name',
+                          hint: 'Office League',
+                          maxLength: 100,
+                        ),
+                        const SizedBox(height: 12),
+                        GyTextField(
+                          controller: _teamCtrl,
+                          label: 'Your Team Name',
+                          hint: 'Mumbai Strikers',
+                          maxLength: 60,
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: GyTextField(
+                                controller: _membersCtrl,
+                                label: 'Max Members',
+                                hint: '2–20',
+                                keyboardType: TextInputType.number,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: GyTextField(
+                                controller: _squadCtrl,
+                                label: 'Squad Size',
+                                hint: '1–30',
+                                keyboardType: TextInputType.number,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        GyTextField(
+                          controller: _walletCtrl,
+                          label: 'Wallet per Member',
+                          hint: '1000',
+                          helper: selected != null
+                              ? 'Must be ≥ squadSize × ₹${selected.lowestBasePrice}'
+                              : null,
+                          error: _error,
+                          keyboardType: TextInputType.number,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              decoration: const BoxDecoration(
+                color: BidBountyTheme.surface,
+                border: Border(
+                  top: BorderSide(color: BidBountyTheme.hairline),
+                ),
+              ),
+              child: GyButton(
+                label: 'Create Room',
+                size: GyButtonSize.lg,
+                expand: true,
+                loading: _loading,
+                onPressed: _create,
+              ),
+            ),
           ],
-        ],
+        ),
       ),
     );
   }
