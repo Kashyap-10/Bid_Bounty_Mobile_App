@@ -1,0 +1,474 @@
+class ScoringRules {
+  const ScoringRules({
+    required this.run,
+    required this.fourBonus,
+    required this.sixBonus,
+    required this.wicket,
+    required this.maiden,
+    required this.catchPoints,
+    required this.stumping,
+    required this.runOut,
+  });
+
+  final int run;
+  final int fourBonus;
+  final int sixBonus;
+  final int wicket;
+  final int maiden;
+  final int catchPoints;
+  final int stumping;
+  final int runOut;
+
+  factory ScoringRules.fromJson(Map<String, dynamic> json) {
+    return ScoringRules(
+      run: (json['run'] as num?)?.toInt() ?? 0,
+      fourBonus: (json['fourBonus'] as num?)?.toInt() ?? 0,
+      sixBonus: (json['sixBonus'] as num?)?.toInt() ?? 0,
+      wicket: (json['wicket'] as num?)?.toInt() ?? 0,
+      maiden: (json['maiden'] as num?)?.toInt() ?? 0,
+      catchPoints: (json['catchPoints'] as num?)?.toInt() ?? 0,
+      stumping: (json['stumping'] as num?)?.toInt() ?? 0,
+      runOut: (json['runOut'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+class RoomRules {
+  const RoomRules({
+    required this.bidSeconds,
+    required this.lastRoundEnabled,
+    required this.lowestBasePrice,
+    required this.scoring,
+  });
+
+  final int bidSeconds;
+  final bool lastRoundEnabled;
+  final int lowestBasePrice;
+  final ScoringRules scoring;
+
+  factory RoomRules.fromJson(Map<String, dynamic> json) {
+    return RoomRules(
+      bidSeconds: (json['bidSeconds'] as num?)?.toInt() ?? 10,
+      lastRoundEnabled: json['lastRoundEnabled'] as bool? ?? true,
+      lowestBasePrice: (json['lowestBasePrice'] as num?)?.toInt() ?? 1,
+      scoring: ScoringRules.fromJson(
+        Map<String, dynamic>.from(json['scoring'] as Map? ?? const {}),
+      ),
+    );
+  }
+}
+
+class RoomMemberModel {
+  const RoomMemberModel({
+    required this.id,
+    required this.userId,
+    required this.displayName,
+    required this.teamName,
+    required this.balance,
+    required this.squadCount,
+    required this.creator,
+  });
+
+  final int id;
+  final int userId;
+  final String displayName;
+  final String teamName;
+  final int balance;
+  final int squadCount;
+  final bool creator;
+
+  factory RoomMemberModel.fromJson(Map<String, dynamic> json) {
+    return RoomMemberModel(
+      id: (json['id'] as num?)?.toInt() ??
+          (json['memberId'] as num?)?.toInt() ??
+          0,
+      userId: (json['userId'] as num?)?.toInt() ?? 0,
+      displayName: json['displayName']?.toString() ?? '',
+      teamName: json['teamName']?.toString() ?? '',
+      balance: (json['balance'] as num?)?.toInt() ?? 0,
+      squadCount: (json['squadCount'] as num?)?.toInt() ?? 0,
+      creator: json['creator'] as bool? ?? false,
+    );
+  }
+}
+
+class RoomSummaryModel {
+  const RoomSummaryModel({
+    required this.id,
+    required this.tournamentId,
+    required this.tournamentName,
+    required this.name,
+    required this.inviteCode,
+    required this.status,
+    required this.maxMembers,
+    required this.wallet,
+    required this.squadSize,
+    required this.memberCount,
+    required this.myTeamName,
+    required this.myBalance,
+    this.auctionEndedAt,
+  });
+
+  final int id;
+  final int tournamentId;
+  final String tournamentName;
+  final String name;
+  final String inviteCode;
+  final String status;
+  final int maxMembers;
+  final int wallet;
+  final int squadSize;
+  final int memberCount;
+  final String myTeamName;
+  final int myBalance;
+  final DateTime? auctionEndedAt;
+
+  factory RoomSummaryModel.fromJson(Map<String, dynamic> json) {
+    return RoomSummaryModel(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      tournamentId: (json['tournamentId'] as num?)?.toInt() ?? 0,
+      tournamentName: json['tournamentName']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      inviteCode: json['inviteCode']?.toString() ?? '',
+      status: json['status']?.toString() ?? 'LOBBY',
+      maxMembers: (json['maxMembers'] as num?)?.toInt() ?? 0,
+      wallet: (json['wallet'] as num?)?.toInt() ?? 0,
+      squadSize: (json['squadSize'] as num?)?.toInt() ?? 0,
+      memberCount: (json['memberCount'] as num?)?.toInt() ?? 0,
+      myTeamName: json['myTeamName']?.toString() ?? '',
+      myBalance: (json['myBalance'] as num?)?.toInt() ?? 0,
+      auctionEndedAt: json['auctionEndedAt'] is String
+          ? DateTime.tryParse(json['auctionEndedAt'] as String)
+          : null,
+    );
+  }
+}
+
+class RoomDetailModel {
+  const RoomDetailModel({
+    required this.id,
+    required this.tournamentId,
+    required this.tournamentName,
+    required this.creatorId,
+    required this.name,
+    required this.inviteCode,
+    required this.maxMembers,
+    required this.wallet,
+    required this.squadSize,
+    required this.status,
+    required this.rules,
+    required this.version,
+    required this.members,
+    this.auctionEndedAt,
+  });
+
+  final int id;
+  final int tournamentId;
+  final String tournamentName;
+  final int creatorId;
+  final String name;
+  final String inviteCode;
+  final int maxMembers;
+  final int wallet;
+  final int squadSize;
+  final String status;
+  final RoomRules rules;
+  final int version;
+  final List<RoomMemberModel> members;
+  final DateTime? auctionEndedAt;
+
+  factory RoomDetailModel.fromJson(Map<String, dynamic> json) {
+    final rawMembers = json['members'] as List<dynamic>? ?? const [];
+    return RoomDetailModel(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      tournamentId: (json['tournamentId'] as num?)?.toInt() ?? 0,
+      tournamentName: json['tournamentName']?.toString() ?? '',
+      creatorId: (json['creatorId'] as num?)?.toInt() ?? 0,
+      name: json['name']?.toString() ?? '',
+      inviteCode: json['inviteCode']?.toString() ?? '',
+      maxMembers: (json['maxMembers'] as num?)?.toInt() ?? 0,
+      wallet: (json['wallet'] as num?)?.toInt() ?? 0,
+      squadSize: (json['squadSize'] as num?)?.toInt() ?? 0,
+      status: json['status']?.toString() ?? 'LOBBY',
+      rules: RoomRules.fromJson(
+        Map<String, dynamic>.from(json['rules'] as Map? ?? const {}),
+      ),
+      version: (json['version'] as num?)?.toInt() ?? 0,
+      members: rawMembers
+          .whereType<Map>()
+          .map((e) => RoomMemberModel.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
+      auctionEndedAt: json['auctionEndedAt'] is String
+          ? DateTime.tryParse(json['auctionEndedAt'] as String)
+          : null,
+    );
+  }
+}
+
+class SquadPlayerModel {
+  const SquadPlayerModel({
+    required this.lotId,
+    required this.playerId,
+    required this.name,
+    required this.realTeam,
+    required this.role,
+    required this.categoryCode,
+    required this.price,
+    required this.round,
+  });
+
+  final int lotId;
+  final int playerId;
+  final String name;
+  final String realTeam;
+  final String role;
+  final String categoryCode;
+  final int price;
+  final int round;
+
+  factory SquadPlayerModel.fromJson(Map<String, dynamic> json) {
+    return SquadPlayerModel(
+      lotId: (json['lotId'] as num?)?.toInt() ?? 0,
+      playerId: (json['playerId'] as num?)?.toInt() ?? 0,
+      name: json['name']?.toString() ?? '',
+      realTeam: json['realTeam']?.toString() ?? '',
+      role: json['role']?.toString() ?? '',
+      categoryCode: json['categoryCode']?.toString() ?? '',
+      price: (json['price'] as num?)?.toInt() ?? 0,
+      round: (json['round'] as num?)?.toInt() ?? 1,
+    );
+  }
+}
+
+class SquadViewModel {
+  const SquadViewModel({
+    required this.memberId,
+    required this.userId,
+    required this.displayName,
+    required this.teamName,
+    required this.balance,
+    required this.spent,
+    required this.squadCount,
+    required this.squadSize,
+    required this.players,
+  });
+
+  final int memberId;
+  final int userId;
+  final String displayName;
+  final String teamName;
+  final int balance;
+  final int spent;
+  final int squadCount;
+  final int squadSize;
+  final List<SquadPlayerModel> players;
+
+  factory SquadViewModel.fromJson(Map<String, dynamic> json) {
+    final rawPlayers = json['players'] as List<dynamic>? ?? const [];
+    return SquadViewModel(
+      memberId: (json['memberId'] as num?)?.toInt() ?? 0,
+      userId: (json['userId'] as num?)?.toInt() ?? 0,
+      displayName: json['displayName']?.toString() ?? '',
+      teamName: json['teamName']?.toString() ?? '',
+      balance: (json['balance'] as num?)?.toInt() ?? 0,
+      spent: (json['spent'] as num?)?.toInt() ?? 0,
+      squadCount: (json['squadCount'] as num?)?.toInt() ?? 0,
+      squadSize: (json['squadSize'] as num?)?.toInt() ?? 0,
+      players: rawPlayers
+          .whereType<Map>()
+          .map((e) => SquadPlayerModel.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
+    );
+  }
+}
+
+class StandingViewModel {
+  const StandingViewModel({
+    required this.rank,
+    required this.memberId,
+    required this.userId,
+    required this.teamName,
+    required this.displayName,
+    required this.total,
+    required this.highestPlayerTotal,
+    required this.balance,
+  });
+
+  final int rank;
+  final int memberId;
+  final int userId;
+  final String teamName;
+  final String displayName;
+  final int total;
+  final int highestPlayerTotal;
+  final int balance;
+
+  factory StandingViewModel.fromJson(Map<String, dynamic> json) {
+    return StandingViewModel(
+      rank: (json['rank'] as num?)?.toInt() ?? 0,
+      memberId: (json['memberId'] as num?)?.toInt() ?? 0,
+      userId: (json['userId'] as num?)?.toInt() ?? 0,
+      teamName: json['teamName']?.toString() ?? '',
+      displayName: json['displayName']?.toString() ?? '',
+      total: (json['total'] as num?)?.toInt() ?? 0,
+      highestPlayerTotal: (json['highestPlayerTotal'] as num?)?.toInt() ?? 0,
+      balance: (json['balance'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+class LotPlayerModel {
+  const LotPlayerModel({
+    required this.playerId,
+    required this.name,
+    required this.realTeam,
+    required this.role,
+    required this.categoryCode,
+    required this.basePrice,
+    required this.increment,
+  });
+
+  final int playerId;
+  final String name;
+  final String realTeam;
+  final String role;
+  final String categoryCode;
+  final int basePrice;
+  final int increment;
+
+  factory LotPlayerModel.fromJson(Map<String, dynamic> json) {
+    return LotPlayerModel(
+      playerId: (json['playerId'] as num?)?.toInt() ?? 0,
+      name: json['name']?.toString() ?? '',
+      realTeam: json['realTeam']?.toString() ?? '',
+      role: json['role']?.toString() ?? '',
+      categoryCode: json['categoryCode']?.toString() ?? '',
+      basePrice: (json['basePrice'] as num?)?.toInt() ?? 0,
+      increment: (json['increment'] as num?)?.toInt() ?? 1,
+    );
+  }
+}
+
+class LotViewModel {
+  const LotViewModel({
+    required this.lotId,
+    required this.playerId,
+    required this.round,
+    required this.position,
+    required this.status,
+    required this.player,
+    this.leaderId,
+    this.currentBid,
+    this.price,
+    this.endsAt,
+    this.nextMinimumBid,
+    this.skippedMemberIds = const [],
+    this.leaderTeamName,
+  });
+
+  final int lotId;
+  final int playerId;
+  final int round;
+  final int position;
+  final String status;
+  final LotPlayerModel player;
+  final int? leaderId;
+  final int? currentBid;
+  final int? price;
+  final DateTime? endsAt;
+  final int? nextMinimumBid;
+  final List<int> skippedMemberIds;
+  final String? leaderTeamName;
+
+  int get effectiveNextBid =>
+      nextMinimumBid ??
+      (currentBid == null
+          ? player.basePrice
+          : currentBid! + player.increment);
+
+  factory LotViewModel.fromJson(Map<String, dynamic> json) {
+    final rawSkipped = json['skippedMemberIds'] as List<dynamic>? ?? const [];
+    return LotViewModel(
+      lotId: (json['lotId'] as num?)?.toInt() ?? 0,
+      playerId: (json['playerId'] as num?)?.toInt() ?? 0,
+      round: (json['round'] as num?)?.toInt() ?? 1,
+      position: (json['position'] as num?)?.toInt() ?? 0,
+      status: json['status']?.toString() ?? 'OPEN',
+      player: LotPlayerModel.fromJson(
+        Map<String, dynamic>.from(json['player'] as Map? ?? const {}),
+      ),
+      leaderId: (json['leaderId'] as num?)?.toInt(),
+      currentBid: (json['currentBid'] as num?)?.toInt(),
+      price: (json['price'] as num?)?.toInt(),
+      endsAt: json['endsAt'] is String
+          ? DateTime.tryParse(json['endsAt'] as String)
+          : null,
+      nextMinimumBid: (json['nextMinimumBid'] as num?)?.toInt(),
+      skippedMemberIds: rawSkipped
+          .whereType<num>()
+          .map((e) => e.toInt())
+          .toList(),
+      leaderTeamName: json['leaderTeamName']?.toString() ??
+          json['teamName']?.toString(),
+    );
+  }
+}
+
+class AuctionSnapshotModel {
+  const AuctionSnapshotModel({
+    required this.roomId,
+    required this.name,
+    required this.tournamentId,
+    required this.creatorId,
+    required this.status,
+    required this.inviteCode,
+    required this.wallet,
+    required this.squadSize,
+    required this.maxMembers,
+    required this.myMemberId,
+    required this.userId,
+    required this.members,
+    this.currentLot,
+  });
+
+  final int roomId;
+  final String name;
+  final int tournamentId;
+  final int creatorId;
+  final String status;
+  final String inviteCode;
+  final int wallet;
+  final int squadSize;
+  final int maxMembers;
+  final int myMemberId;
+  final int userId;
+  final List<RoomMemberModel> members;
+  final LotViewModel? currentLot;
+
+  bool get isCreator => creatorId == userId;
+
+  factory AuctionSnapshotModel.fromJson(Map<String, dynamic> json) {
+    final rawMembers = json['members'] as List<dynamic>? ?? const [];
+    final rawLot = json['currentLot'];
+    return AuctionSnapshotModel(
+      roomId: (json['roomId'] as num?)?.toInt() ?? 0,
+      name: json['name']?.toString() ?? '',
+      tournamentId: (json['tournamentId'] as num?)?.toInt() ?? 0,
+      creatorId: (json['creatorId'] as num?)?.toInt() ?? 0,
+      status: json['status']?.toString() ?? 'LOBBY',
+      inviteCode: json['inviteCode']?.toString() ?? '',
+      wallet: (json['wallet'] as num?)?.toInt() ?? 0,
+      squadSize: (json['squadSize'] as num?)?.toInt() ?? 0,
+      maxMembers: (json['maxMembers'] as num?)?.toInt() ?? 0,
+      myMemberId: (json['myMemberId'] as num?)?.toInt() ?? 0,
+      userId: (json['userId'] as num?)?.toInt() ?? 0,
+      members: rawMembers
+          .whereType<Map>()
+          .map((e) => RoomMemberModel.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
+      currentLot: rawLot is Map
+          ? LotViewModel.fromJson(Map<String, dynamic>.from(rawLot))
+          : null,
+    );
+  }
+}
