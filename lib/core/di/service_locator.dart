@@ -61,8 +61,18 @@ class ServiceLocator {
     _initialized = true;
   }
 
-  /// Creates a fresh WebSocket client scoped to a screen (lobby / live auction).
+  /// Creates a fresh WebSocket client scoped to a screen (lobby / live auction),
+  /// pre-wired with silent token refresh on `AUTH_FAILED`.
   static AuctionWsClient createAuctionWsClient() {
-    return AuctionWsClient(envConfig: env);
+    return AuctionWsClient(
+      envConfig: env,
+      onRefreshToken: dioClient.refreshAccessToken,
+      onSessionExpired: () {
+        tokenStorage.clear();
+        onForceLogout?.call();
+        navigatorKey.currentState
+            ?.pushNamedAndRemoveUntil('/login', (_) => false);
+      },
+    );
   }
 }

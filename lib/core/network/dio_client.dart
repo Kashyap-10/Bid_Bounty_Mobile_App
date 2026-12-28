@@ -15,14 +15,13 @@ class DioClient {
     final refreshDio =
         _buildDio(envConfig.apiBaseUrl, isNgrok: envConfig.isNgrok);
 
-    _dio.interceptors.add(
-      AuthInterceptor(
-        dio: _dio,
-        refreshDio: refreshDio,
-        tokenStorage: tokenStorage,
-        onSessionExpired: onSessionExpired,
-      ),
+    _authInterceptor = AuthInterceptor(
+      dio: _dio,
+      refreshDio: refreshDio,
+      tokenStorage: tokenStorage,
+      onSessionExpired: onSessionExpired,
     );
+    _dio.interceptors.add(_authInterceptor);
 
     if (envConfig.enableHttpLogs) {
       _dio.interceptors.add(
@@ -38,8 +37,13 @@ class DioClient {
   }
 
   final Dio _dio;
+  late final AuthInterceptor _authInterceptor;
 
   Dio get raw => _dio;
+
+  /// Refreshes the JWT access token using the same single-flight mutex as
+  /// REST 401 handling (used by WebSocket `AUTH_FAILED` auto-reconnect).
+  Future<String?> refreshAccessToken() => _authInterceptor.refreshAccessToken();
 
   static Dio _buildDio(String baseUrl, {bool isNgrok = false}) {
     return Dio(

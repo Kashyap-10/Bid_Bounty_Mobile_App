@@ -77,6 +77,21 @@ class RoomMemberModel {
   final int squadCount;
   final bool creator;
 
+  RoomMemberModel copyWith({
+    int? balance,
+    int? squadCount,
+  }) {
+    return RoomMemberModel(
+      id: id,
+      userId: userId,
+      displayName: displayName,
+      teamName: teamName,
+      balance: balance ?? this.balance,
+      squadCount: squadCount ?? this.squadCount,
+      creator: creator,
+    );
+  }
+
   factory RoomMemberModel.fromJson(Map<String, dynamic> json) {
     return RoomMemberModel(
       id: (json['id'] as num?)?.toInt() ??
@@ -345,6 +360,7 @@ class LotPlayerModel {
     required this.categoryCode,
     required this.basePrice,
     required this.increment,
+    this.photoUrl,
   });
 
   final int playerId;
@@ -354,6 +370,7 @@ class LotPlayerModel {
   final String categoryCode;
   final int basePrice;
   final int increment;
+  final String? photoUrl;
 
   factory LotPlayerModel.fromJson(Map<String, dynamic> json) {
     return LotPlayerModel(
@@ -364,6 +381,7 @@ class LotPlayerModel {
       categoryCode: json['categoryCode']?.toString() ?? '',
       basePrice: (json['basePrice'] as num?)?.toInt() ?? 0,
       increment: (json['increment'] as num?)?.toInt() ?? 1,
+      photoUrl: json['photoUrl']?.toString(),
     );
   }
 }
@@ -404,6 +422,31 @@ class LotViewModel {
       (currentBid == null
           ? player.basePrice
           : currentBid! + player.increment);
+
+  LotViewModel copyWith({
+    int? leaderId,
+    int? currentBid,
+    DateTime? endsAt,
+    int? nextMinimumBid,
+    List<int>? skippedMemberIds,
+    String? leaderTeamName,
+  }) {
+    return LotViewModel(
+      lotId: lotId,
+      playerId: playerId,
+      round: round,
+      position: position,
+      status: status,
+      player: player,
+      leaderId: leaderId ?? this.leaderId,
+      currentBid: currentBid ?? this.currentBid,
+      price: price,
+      endsAt: endsAt ?? this.endsAt,
+      nextMinimumBid: nextMinimumBid ?? this.nextMinimumBid,
+      skippedMemberIds: skippedMemberIds ?? this.skippedMemberIds,
+      leaderTeamName: leaderTeamName ?? this.leaderTeamName,
+    );
+  }
 
   factory LotViewModel.fromJson(Map<String, dynamic> json) {
     final rawSkipped = json['skippedMemberIds'] as List<dynamic>? ?? const [];
@@ -465,6 +508,28 @@ class AuctionSnapshotModel {
   final LotViewModel? currentLot;
 
   bool get isCreator => creatorId == userId;
+
+  AuctionSnapshotModel copyWith({
+    String? status,
+    List<RoomMemberModel>? members,
+    LotViewModel? currentLot,
+  }) {
+    return AuctionSnapshotModel(
+      roomId: roomId,
+      name: name,
+      tournamentId: tournamentId,
+      creatorId: creatorId,
+      status: status ?? this.status,
+      inviteCode: inviteCode,
+      wallet: wallet,
+      squadSize: squadSize,
+      maxMembers: maxMembers,
+      myMemberId: myMemberId,
+      userId: userId,
+      members: members ?? this.members,
+      currentLot: currentLot ?? this.currentLot,
+    );
+  }
 
   factory AuctionSnapshotModel.fromJson(Map<String, dynamic> json) {
     final rawMembers = json['members'] as List<dynamic>? ?? const [];

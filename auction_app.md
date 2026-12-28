@@ -8,7 +8,7 @@ Complete REST and WebSocket API reference for both the **User App** and the **Ad
 
 | Environment | HTTP Base URL | WebSocket Base URL |
 |---|---|---|
-| Local / Dev | `http://localhost:8080` | `ws://localhost:8080` |
+| Local / Dev | `http://localhost:8090` | `ws://localhost:8090` |
 | Staging / Prod | `https://<your-domain>` | `wss://<your-domain>` |
 
 Interactive Swagger UI (enabled in `dev` and `staging`, disabled in `prod`):
@@ -281,7 +281,7 @@ Returns all `ACTIVE` tournaments with their ordered auction categories and total
 
 Base path: `/api/v1/rooms` — **Auth:** Bearer token required.
 
-Room status lifecycle: `LOBBY` → `LIVE` ↔ `PAUSED` → `COMPLETED` → `ARCHIVED`.
+Room status lifecycle: `LOBBY` → `LIVE` ↔️ `PAUSED` → `COMPLETED` → `ARCHIVED`.
 
 `RoomRules` are **frozen at room creation** so later admin changes to category prices or scoring never affect existing rooms.
 
@@ -660,6 +660,18 @@ Every outbound frame includes:
 ```
 Common codes: `INVALID_REQUEST`, `INVALID_BID`, `LOT_NOT_FOUND`, `ROOM_NOT_LIVE`, `LOT_NOT_OPEN`, `LOT_EXPIRED`, `NO_EMPTY_SLOT`, `MEMBER_SKIPPED`, `ALREADY_LEADING`, `BID_TOO_LOW` (adds `minimumBid`), `INSUFFICIENT_BALANCE` (adds `maxBid`), `RATE_LIMITED`.
 
+#### `LOT_SKIPPED` *(broadcast, when a skip does not immediately close the lot)*
+```json
+{
+  "type": "LOT_SKIPPED",
+  "seq": 4,
+  "serverTime": "...",
+  "lotId": 1,
+  "memberId": 101,
+  "skippedMemberIds": [101]
+}
+```
+
 #### `LOT_CLOSED` *(broadcast)*
 When `SOLD`:
 ```json
@@ -672,13 +684,19 @@ When `SOLD`:
   "price": 110,
   "winnerMemberId": 100,
   "winnerTeamName": "Mumbai Strikers",
+  "winnerBalance": 890,
+  "winnerSquadCount": 1,
   "playerId": 3,
   "playerName": "Kabir Shah",
   "round": 1,
-  "reason": "TIMER"
+  "reason": "TIMER",
+  "members": [
+    { "memberId": 100, "userId": 1, "displayName": "Krishna", "teamName": "Mumbai Strikers", "balance": 890, "squadCount": 1, "creator": true }
+  ]
 }
 ```
 `reason` values: `TIMER`, `ALL_SKIPPED`, `NO_COMPETITION`.
+Use `members` (or `winnerBalance` / `winnerSquadCount`) to immediately update every player's wallet and squad count in the UI without refetching REST APIs.
 
 When `UNSOLD`:
 ```json
@@ -714,6 +732,9 @@ When `UNSOLD`:
   "auctionEndedAt": "2026-12-27T13:00:00Z",
   "fills": [
     { "memberId": 101, "lotId": 12, "playerId": 18, "price": 20, "round": 2 }
+  ],
+  "members": [
+    { "memberId": 100, "userId": 1, "displayName": "Krishna", "teamName": "Mumbai Strikers", "balance": 890, "squadCount": 5, "creator": true }
   ]
 }
 ```
@@ -816,7 +837,8 @@ All endpoints under `/api/v1/admin/**` require a valid Bearer token with **`role
   "externalId": "ipl-003",
   "overseas": false,
   "tier": 1,
-  "basePriceCr": 2.00
+  "basePriceCr": 2.00,
+  "photoUrl": "https://cdn.example.com/players/kabir-shah.png"
 }
 ```
 - `tournamentId` *(long, required, immutable on update)*
@@ -828,6 +850,7 @@ All endpoints under `/api/v1/admin/**` require a valid Bearer token with **`role
 - `overseas` *(boolean, optional, defaults to `false`)*
 - `tier` *(short, optional, `1..4`)*
 - `basePriceCr` *(decimal, optional, positive `NUMERIC(6,2)`)*
+- `photoUrl` *(string, optional, max 512)*
 
 **`PlayerResponse`:**
 ```json
@@ -842,12 +865,13 @@ All endpoints under `/api/v1/admin/**` require a valid Bearer token with **`role
   "externalId": "ipl-003",
   "overseas": false,
   "tier": 1,
-  "basePriceCr": 2.00
+  "basePriceCr": 2.00,
+  "photoUrl": "https://cdn.example.com/players/kabir-shah.png"
 }
 ```
 
 **CSV Import (`POST /api/v1/admin/players/import?tournamentId=1`):**
-- Accepted columns: `name` *(required)*, `category_code` *(required)*, `real_team`, `role`, `external_id`, `overseas` (`true`/`false`), `tier` (`1..4`), `base_price_cr` (decimal `> 0`, up to `9999.99`).
+- Accepted columns: `name` *(required)*, `category_code` *(required)*, `real_team`, `role`, `external_id`, `overseas` (`true`/`false`), `tier` (`1..4`), `base_price_cr` (decimal `> 0`, up to `9999.99`), `photo_url` (max 512 chars).
 - All rows are validated before inserting; if any row fails, nothing is inserted and `422 IMPORT_VALIDATION_FAILED` is returned with `errors: [{ row, message }]`.
 - **Response `201 Created`:**
 ```json

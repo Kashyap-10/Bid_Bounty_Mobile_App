@@ -23,6 +23,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
   AuctionSnapshotModel? _snapshot;
   int? _roomId;
   String? _error;
+  bool _starting = false;
 
   @override
   void initState() {
@@ -66,6 +67,12 @@ class _LobbyScreenState extends State<LobbyScreen> {
             );
           }
           break;
+        case 'MEMBER_JOINED':
+        case 'MEMBER_LEFT':
+        case 'MEMBER_REMOVED':
+        case 'MEMBERS_UPDATED':
+          _applyMemberUpdate(event);
+          break;
         case 'LOT_OPENED':
           Navigator.pushReplacementNamed(
             context,
@@ -75,12 +82,69 @@ class _LobbyScreenState extends State<LobbyScreen> {
           break;
         case 'AUTH_FAILED':
         case 'ERROR':
-          setState(() => _error = event['message']?.toString());
+          setState(() {
+            _starting = false;
+            _error = event['message']?.toString();
+          });
+          break;
+        case 'DISCONNECTED':
+          if (_starting) {
+            setState(() => _starting = false);
+          }
+          break;
+        default:
+          // Handle any custom event that carries a full updated `members` list.
+          if (event['members'] is List && _snapshot != null) {
+            _applyMemberUpdate(event);
+          }
           break;
       }
     });
 
     _ws.connect(roomId: roomId, accessToken: token);
+  }
+
+  void _applyMemberUpdate(Map<String, dynamic> event) {
+    final snap = _snapshot;
+    if (snap == null) return;
+
+    final rawMembers = event['members'];
+    if (rawMembers is List) {
+      final updated = rawMembers
+          .whereType<Map>()
+          .map((e) => RoomMemberModel.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+      setState(() => _snapshot = snap.copyWith(members: updated));
+      return;
+    }
+
+    final type = event['type'];
+    if (type == 'MEMBER_JOINED' && event['member'] is Map) {
+      final joined = RoomMemberModel.fromJson(
+        Map<String, dynamic>.from(event['member'] as Map),
+      );
+      final updated = [
+        ...snap.members.where((m) => m.id != joined.id),
+        joined,
+      ];
+      setState(() => _snapshot = snap.copyWith(members: updated));
+    } else if (type == 'MEMBER_LEFT' || type == 'MEMBER_REMOVED') {
+      final removedId = (event['memberId'] as num?)?.toInt();
+      if (removedId != null) {
+        final updated =
+            snap.members.where((m) => m.id != removedId).toList();
+        setState(() => _snapshot = snap.copyWith(members: updated));
+      }
+    }
+  }
+
+  void _startAuction() {
+    if (_starting) return;
+    setState(() {
+      _starting = true;
+      _error = null;
+    });
+    _ws.startAuction();
   }
 
   void _copyInviteCode(String code) {
@@ -395,16 +459,19 @@ class _LobbyScreenState extends State<LobbyScreen> {
                     ),
                     child: snap.isCreator
                         ? GyButton(
-                            label: 'Start Auction',
+                            label: _starting
+                                ? 'Starting Auction...'
+                                : 'Start Auction',
                             size: GyButtonSize.lg,
                             expand: true,
+                            loading: _starting,
                             leading: Icon(
                               FlowbiteOutlineIcons.play,
                               size: 18,
                               color: t.onPrimary,
                             ),
-                            enabled: snap.members.length >= 2,
-                            onPressed: _ws.startAuction,
+                            enabled: snap.members.length >= 2 && !_starting,
+                            onPressed: _startAuction,
                           )
                         : Container(
                             width: double.infinity,

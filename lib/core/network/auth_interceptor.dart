@@ -64,7 +64,7 @@ class AuthInterceptor extends Interceptor {
       return handler.next(err);
     }
 
-    final newAccessToken = await _refreshAccessToken();
+    final newAccessToken = await refreshAccessToken();
     if (newAccessToken == null || newAccessToken.isEmpty) {
       await tokenStorage.clear();
       onSessionExpired?.call();
@@ -89,8 +89,9 @@ class AuthInterceptor extends Interceptor {
     }
   }
 
-  /// Ensures concurrent 401s trigger only one `/auth/refresh` request.
-  Future<String?> _refreshAccessToken() async {
+  /// Single-flight `/api/v1/auth/refresh` rotation shared by REST 401s and
+  /// WebSocket `AUTH_FAILED` reconnects so concurrent refreshes never race.
+  Future<String?> refreshAccessToken() async {
     if (_refreshCompleter != null) {
       return _refreshCompleter!.future;
     }

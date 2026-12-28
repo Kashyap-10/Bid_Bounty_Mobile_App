@@ -85,16 +85,37 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
           break;
         case 'BID_ACCEPTED':
           final rawLot = event['lot'];
+          final endsAt = _parseIso(event['endsAt']);
           setState(() {
             if (rawLot is Map) {
               _lot = LotViewModel.fromJson({
                 ...Map<String, dynamic>.from(rawLot),
                 'leaderTeamName': event['teamName'],
               });
+            } else if (_lot != null) {
+              _lot = _lot!.copyWith(
+                currentBid: (event['currentBid'] as num?)?.toInt() ??
+                    (event['amount'] as num?)?.toInt(),
+                leaderId: (event['leaderId'] as num?)?.toInt() ??
+                    (event['memberId'] as num?)?.toInt(),
+                leaderTeamName: event['teamName']?.toString(),
+                nextMinimumBid: (event['nextMinimumBid'] as num?)?.toInt(),
+                endsAt: endsAt,
+              );
             }
             _statusMessage = null;
           });
-          _syncTimer(_lot?.endsAt ?? _parseIso(event['endsAt']));
+          _syncTimer(_lot?.endsAt ?? endsAt);
+          break;
+        case 'LOT_SKIPPED':
+          final rawSkipped = event['skippedMemberIds'];
+          if (rawSkipped is List && _lot != null) {
+            final skippedIds =
+                rawSkipped.whereType<num>().map((e) => e.toInt()).toList();
+            setState(() {
+              _lot = _lot!.copyWith(skippedMemberIds: skippedIds);
+            });
+          }
           break;
         case 'BID_REJECTED':
           GyDynamicToast.show(
@@ -109,6 +130,35 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
             _statusMessage = sold
                 ? 'SOLD to ${event['winnerTeamName']} for ₹${event['price']}'
                 : 'Player unsold';
+            if (sold && _snapshot != null) {
+              final rawMembers = event['members'];
+              if (rawMembers is List) {
+                final updatedMembers = rawMembers
+                    .whereType<Map>()
+                    .map((e) => RoomMemberModel.fromJson(
+                          Map<String, dynamic>.from(e),
+                        ))
+                    .toList();
+                _snapshot = _snapshot!.copyWith(members: updatedMembers);
+              } else {
+                final winnerId = (event['winnerMemberId'] as num?)?.toInt();
+                final winnerBalance = (event['winnerBalance'] as num?)?.toInt();
+                final winnerSquadCount =
+                    (event['winnerSquadCount'] as num?)?.toInt();
+                if (winnerId != null) {
+                  final updatedMembers = _snapshot!.members.map((m) {
+                    if (m.id == winnerId) {
+                      return m.copyWith(
+                        balance: winnerBalance,
+                        squadCount: winnerSquadCount,
+                      );
+                    }
+                    return m;
+                  }).toList();
+                  _snapshot = _snapshot!.copyWith(members: updatedMembers);
+                }
+              }
+            }
           });
           GyDynamicToast.show(
             context,
@@ -132,6 +182,21 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
           break;
         case 'COMPLETED':
           _tick?.cancel();
+          final rawMembers = event['members'];
+          if (rawMembers is List && _snapshot != null) {
+            final updatedMembers = rawMembers
+                .whereType<Map>()
+                .map((e) => RoomMemberModel.fromJson(
+                      Map<String, dynamic>.from(e),
+                    ))
+                .toList();
+            setState(() {
+              _snapshot = _snapshot!.copyWith(
+                status: 'COMPLETED',
+                members: updatedMembers,
+              );
+            });
+          }
           Navigator.pushReplacementNamed(
             context,
             '/squads',
