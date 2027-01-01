@@ -24,7 +24,7 @@ Interactive Swagger UI (enabled in `dev` and `staging`, disabled in `prod`):
 - **Null fields are omitted** in JSON responses (`spring.jackson.default-property-inclusion: non_null`). Treat absent optional fields as `null`.
 - All timestamps are **ISO-8601 UTC strings** (e.g. `"2026-12-27T12:00:00Z"`).
 - All auction money values (`wallet`, `basePrice`, `increment`, `balance`, `price`, `currentBid`, `amount`) are **whole integers** (`long`).
-- `players.basePriceCr` is a **decimal** (`NUMERIC(6,2)`, up to `9999.99`).
+- All auction money values (`wallet`, `basePrice`, `increment`, `balance`, `price`, `currentBid`, `amount`, `players.basePrice`) are **whole integers** (`long`, in Rupees on rupee-scale tournaments).
 
 ### CORS & Origin Rules
 - REST CORS applies to `/api/**` with origins configured via `ADMIN_ORIGIN` (comma-separated).
@@ -297,7 +297,7 @@ Creates a new room in `LOBBY` status and joins the current user as creator.
   "name": "Office League",
   "maxMembers": 8,
   "wallet": 1000,
-  "squadSize": 11,
+  "squadSize": 6,
   "teamName": "Mumbai Strikers"
 }
 ```
@@ -305,7 +305,7 @@ Creates a new room in `LOBBY` status and joins the current user as creator.
   - `name` *(string, required, max 100 chars)*
   - `maxMembers` *(int, required, `2..20`)*
   - `wallet` *(long, required, positive)*: must be `>= squadSize × lowestBasePrice`
-  - `squadSize` *(int, required, `1..30`)*
+  - `squadSize` *(int, required, `1..6`)*
   - `teamName` *(string, optional, max 60 chars)*: creator's team name
 - **Response `201 Created`:**
 ```json
@@ -318,12 +318,17 @@ Creates a new room in `LOBBY` status and joins the current user as creator.
   "inviteCode": "AB12CD34",
   "maxMembers": 8,
   "wallet": 1000,
-  "squadSize": 11,
+  "squadSize": 6,
   "status": "LOBBY",
   "rules": {
     "bidSeconds": 10,
     "lastRoundEnabled": true,
     "lowestBasePrice": 20,
+    "incrementTiers": [
+      { "minAmount": 0, "increment": 500000 },
+      { "minAmount": 10000000, "increment": 1000000 },
+      { "minAmount": 20000000, "increment": 2500000 }
+    ],
     "scoring": {
       "run": 1,
       "fourBonus": 1,
@@ -388,7 +393,7 @@ Lists all rooms the current user is a member of.
     "status": "LOBBY",
     "maxMembers": 8,
     "wallet": 1000,
-    "squadSize": 11,
+    "squadSize": 6,
     "memberCount": 3,
     "myTeamName": "Mumbai Strikers",
     "myBalance": 1000,
@@ -438,9 +443,68 @@ Deletes a room that is not `LIVE` or `PAUSED` (creator only).
 
 ---
 
-## 7. Results, Squads & Standings API (User App)
+## 7. Results, Pool, Squads & Standings API (User App)
 
 Base path: `/api/v1/rooms/{roomId}` — **Auth:** Bearer token required (room members only).
+
+### 7.0 Get Current Pool
+`GET /api/v1/rooms/{roomId}/pool`
+
+Returns the currently running pool (all lots in the active lot's `round` and `categoryCode`) and every player in that pool with live status, bid/price, leader team, dynamic increment, and `photoUrl`. In `LOBBY` status (before auction starts), returns `players: []` and zero counts.
+
+- **Path Param:** `roomId` *(long)*
+- **Query Params *(optional)*:**
+  - `round` *(int)* — inspect a specific round (e.g. `1` or `2`)
+  - `categoryCode` *(string)* — inspect a specific pool/category (e.g. `S`, `A`, `B`, `C`)
+- **Response `200 OK`:**
+```json
+{
+  "roomId": 10,
+  "roomStatus": "LIVE",
+  "round": 1,
+  "categoryCode": "S",
+  "currentLotId": 3,
+  "totalPlayers": 5,
+  "soldCount": 2,
+  "unsoldCount": 0,
+  "remainingCount": 3,
+  "players": [
+    {
+      "lotId": 1,
+      "playerId": 11,
+      "position": 1,
+      "name": "Jasprit Bumrah",
+      "realTeam": "Mumbai Indians",
+      "role": "BOWL",
+      "categoryCode": "S",
+      "photoUrl": "https://cdn.example.com/players/bumrah.png",
+      "basePrice": 20000000,
+      "increment": 2500000,
+      "status": "SOLD",
+      "currentBid": 32500000,
+      "price": 32500000,
+      "leaderId": 100,
+      "leaderTeamName": "Mumbai Strikers"
+    },
+    {
+      "lotId": 3,
+      "playerId": 14,
+      "position": 3,
+      "name": "Virat Kohli",
+      "realTeam": "RCB",
+      "role": "BAT",
+      "categoryCode": "S",
+      "basePrice": 20000000,
+      "increment": 2500000,
+      "status": "OPEN",
+      "currentBid": 25000000,
+      "leaderId": 101,
+      "leaderTeamName": "Chennai Titans"
+    }
+  ]
+}
+```
+- **Common Errors:** `ROOM_NOT_FOUND` (404), `NOT_ROOM_MEMBER` (403).
 
 ### 7.1 Get All Squads
 `GET /api/v1/rooms/{roomId}/squads`
@@ -459,7 +523,7 @@ Returns every member's bought squad, remaining balance, and total spent.
     "balance": 760,
     "spent": 240,
     "squadCount": 2,
-    "squadSize": 11,
+    "squadSize": 6,
     "players": [
       {
         "lotId": 5,
@@ -584,7 +648,7 @@ Every outbound frame includes:
   "version": 1,
   "inviteCode": "AB12CD34",
   "wallet": 1000,
-  "squadSize": 11,
+  "squadSize": 6,
   "maxMembers": 8,
   "rules": { "bidSeconds": 10, "lastRoundEnabled": true, "lowestBasePrice": 20, "scoring": { "...": "..." } },
   "myMemberId": 100,
@@ -619,6 +683,48 @@ Every outbound frame includes:
 ```
 *(In JSON output, null fields like `leaderId`, `currentBid`, `price`, `currentLot` may be omitted depending on serializer settings.)*
 
+#### `MEMBER_JOINED` *(broadcast, when someone joins a `LOBBY` room)*
+```json
+{
+  "type": "MEMBER_JOINED",
+  "seq": 2,
+  "serverTime": "...",
+  "roomId": 10,
+  "member": {
+    "memberId": 101,
+    "userId": 2,
+    "displayName": "Player",
+    "teamName": "Chennai Titans",
+    "balance": 1000,
+    "squadCount": 0,
+    "creator": false
+  },
+  "members": [
+    { "memberId": 100, "userId": 1, "displayName": "Krishna", "teamName": "Mumbai Strikers", "balance": 1000, "squadCount": 0, "creator": true },
+    { "memberId": 101, "userId": 2, "displayName": "Player", "teamName": "Chennai Titans", "balance": 1000, "squadCount": 0, "creator": false }
+  ],
+  "memberCount": 2
+}
+```
+
+#### `MEMBER_LEFT` *(broadcast, when a member leaves or is removed from a `LOBBY` room)*
+```json
+{
+  "type": "MEMBER_LEFT",
+  "seq": 3,
+  "serverTime": "...",
+  "roomId": 10,
+  "memberId": 101,
+  "userId": 2,
+  "teamName": "Chennai Titans",
+  "removedByCreator": false,
+  "members": [
+    { "memberId": 100, "userId": 1, "displayName": "Krishna", "teamName": "Mumbai Strikers", "balance": 1000, "squadCount": 0, "creator": true }
+  ],
+  "memberCount": 1
+}
+```
+
 #### `LOT_OPENED` *(broadcast)*
 ```json
 { "type": "LOT_OPENED", "seq": 2, "serverTime": "...", "lotId": 1, "endsAt": "...", "lot": { "...lotView..." } }
@@ -637,12 +743,14 @@ Every outbound frame includes:
   "currentBid": 110,
   "leaderId": 100,
   "endsAt": "...",
+  "increment": 10,
   "nextMinimumBid": 120,
   "requestId": "uuid-123",
   "replayed": true,
   "lot": { "...lotView..." }
 }
 ```
+*(Increment is dynamic based on `rules.incrementTiers`: the highest tier with `minAmount <= currentBid` wins. Always use `event.increment` / `event.nextMinimumBid` for the bid button instead of hardcoding values. If no tiers are configured on a room, it falls back to the category increment.)*
 *(If no other member can beat this bid, `LOT_CLOSED` with `reason: "NO_COMPETITION"` follows immediately.)*
 
 #### `BID_REJECTED` *(unicast)*
@@ -837,7 +945,7 @@ All endpoints under `/api/v1/admin/**` require a valid Bearer token with **`role
   "externalId": "ipl-003",
   "overseas": false,
   "tier": 1,
-  "basePriceCr": 2.00,
+  "basePrice": 20000000,
   "photoUrl": "https://cdn.example.com/players/kabir-shah.png"
 }
 ```
@@ -849,7 +957,7 @@ All endpoints under `/api/v1/admin/**` require a valid Bearer token with **`role
 - `externalId` *(string, optional, max 80, unique per tournament)*
 - `overseas` *(boolean, optional, defaults to `false`)*
 - `tier` *(short, optional, `1..4`)*
-- `basePriceCr` *(decimal, optional, positive `NUMERIC(6,2)`)*
+- `basePrice` *(long, optional, positive integer; overrides category `basePrice` when starting an auction)*
 - `photoUrl` *(string, optional, max 512)*
 
 **`PlayerResponse`:**
@@ -865,13 +973,13 @@ All endpoints under `/api/v1/admin/**` require a valid Bearer token with **`role
   "externalId": "ipl-003",
   "overseas": false,
   "tier": 1,
-  "basePriceCr": 2.00,
+  "basePrice": 20000000,
   "photoUrl": "https://cdn.example.com/players/kabir-shah.png"
 }
 ```
 
 **CSV Import (`POST /api/v1/admin/players/import?tournamentId=1`):**
-- Accepted columns: `name` *(required)*, `category_code` *(required)*, `real_team`, `role`, `external_id`, `overseas` (`true`/`false`), `tier` (`1..4`), `base_price_cr` (decimal `> 0`, up to `9999.99`), `photo_url` (max 512 chars).
+- Accepted columns: `name` *(required)*, `category_code` *(required)*, `real_team`, `role`, `external_id`, `overseas` (`true`/`false`), `tier` (`1..4`), `base_price` (positive whole integer), `photo_url` (max 512 chars).
 - All rows are validated before inserting; if any row fails, nothing is inserted and `422 IMPORT_VALIDATION_FAILED` is returned with `errors: [{ row, message }]`.
 - **Response `201 Created`:**
 ```json

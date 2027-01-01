@@ -79,6 +79,23 @@ class RoomRemoteDataSource {
     await _client.delete<void>(ApiEndpoints.roomDetail(roomId));
   }
 
+  Future<RoomPoolModel> getPool(
+    int roomId, {
+    int? round,
+    String? categoryCode,
+  }) async {
+    final query = <String, dynamic>{
+      if (round != null) 'round': round,
+      if (categoryCode != null && categoryCode.isNotEmpty)
+        'categoryCode': categoryCode,
+    };
+    final res = await _client.get<Map<String, dynamic>>(
+      ApiEndpoints.roomPool(roomId),
+      queryParameters: query.isEmpty ? null : query,
+    );
+    return RoomPoolModel.fromJson(res.data ?? const {});
+  }
+
   Future<List<SquadViewModel>> getSquads(int roomId) async {
     final res = await _client.get<List<dynamic>>(
       ApiEndpoints.roomSquads(roomId),

@@ -56,6 +56,14 @@ class RoomRepositoryImpl implements RoomRepository {
   Future<void> deleteRoom(int roomId) => _remote.deleteRoom(roomId);
 
   @override
+  Future<RoomPoolModel> getPool(
+    int roomId, {
+    int? round,
+    String? categoryCode,
+  }) =>
+      _remote.getPool(roomId, round: round, categoryCode: categoryCode);
+
+  @override
   Future<List<SquadViewModel>> getSquads(int roomId) =>
       _remote.getSquads(roomId);
 

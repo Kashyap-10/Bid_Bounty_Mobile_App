@@ -18,6 +18,11 @@ abstract class RoomRepository {
   Future<RoomDetailModel> archiveRoom(int roomId);
   Future<void> removeMember({required int roomId, required int memberId});
   Future<void> deleteRoom(int roomId);
+  Future<RoomPoolModel> getPool(
+    int roomId, {
+    int? round,
+    String? categoryCode,
+  });
   Future<List<SquadViewModel>> getSquads(int roomId);
   Future<List<StandingViewModel>> getStandings(int roomId);
 }

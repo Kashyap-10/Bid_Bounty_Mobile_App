@@ -8,6 +8,7 @@ import '../../../../core/network/ws_client.dart';
 import '../../../../core/theme/bid_bounty_theme.dart';
 import '../../../../core/theme/bid_bounty_widgets.dart';
 import '../../data/models/room_models.dart';
+import '../widgets/pool_bottom_sheet.dart';
 
 class LiveAuctionScreen extends StatefulWidget {
   const LiveAuctionScreen({super.key});
@@ -27,6 +28,18 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
   int _secondsLeft = 0;
   int _totalSeconds = 10;
   Timer? _tick;
+
+  // Pool caching & 30s category-switch cooldown state
+  RoomPoolModel? _pool;
+  bool _loadingPool = false;
+  String? _loadedPoolKey; // '<round>:<categoryCode>'
+  int _lotsClosedInCategory = 0;
+  int _categoryCooldownSeconds = 0;
+  String? _nextCooldownCategory;
+  bool _pausedForCooldown = false;
+  Timer? _cooldownTimer;
+
+  bool get _inCooldown => _categoryCooldownSeconds > 0;
 
   @override
   void initState() {
@@ -69,18 +82,27 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
             _isPaused = snap.status == 'PAUSED';
           });
           _syncTimer(_lot?.endsAt);
+          if (_lot != null) {
+            unawaited(_handleLotCategorySync(_lot!, triggerCooldown: false));
+          }
           break;
         case 'LOT_OPENED':
           final rawLot = event['lot'];
           if (rawLot is Map) {
             final lot =
                 LotViewModel.fromJson(Map<String, dynamic>.from(rawLot));
+            final prevKey = _loadedPoolKey;
+            final nextKey = _poolKeyFor(lot);
+            final changedCategory = prevKey != null && prevKey != nextKey;
             setState(() {
               _lot = lot;
               _isPaused = false;
               _statusMessage = null;
             });
             _syncTimer(lot.endsAt ?? _parseIso(event['endsAt']));
+            unawaited(
+              _handleLotCategorySync(lot, triggerCooldown: changedCategory),
+            );
           }
           break;
         case 'BID_ACCEPTED':
@@ -99,6 +121,7 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
                 leaderId: (event['leaderId'] as num?)?.toInt() ??
                     (event['memberId'] as num?)?.toInt(),
                 leaderTeamName: event['teamName']?.toString(),
+                increment: (event['increment'] as num?)?.toInt(),
                 nextMinimumBid: (event['nextMinimumBid'] as num?)?.toInt(),
                 endsAt: endsAt,
               );
@@ -159,7 +182,21 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
                 }
               }
             }
+            // Patch pool locally immediately and refresh after every 25 players.
+            _patchPoolOnLotClosed(event);
+            _lotsClosedInCategory++;
           });
+          if (_lotsClosedInCategory > 0 && _lotsClosedInCategory % 25 == 0) {
+            final activeLot = _lot;
+            if (activeLot != null) {
+              unawaited(
+                _fetchPool(
+                  round: activeLot.round,
+                  categoryCode: activeLot.player.categoryCode,
+                ),
+              );
+            }
+          }
           GyDynamicToast.show(
             context,
             title: _statusMessage!,
@@ -178,7 +215,9 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
             _isPaused = false;
             _statusMessage = null;
           });
-          _syncTimer(_parseIso(event['endsAt']));
+          if (!_inCooldown) {
+            _syncTimer(_parseIso(event['endsAt']));
+          }
           break;
         case 'COMPLETED':
           _tick?.cancel();
@@ -243,9 +282,167 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
     return null;
   }
 
+  String _poolKeyFor(LotViewModel lot) =>
+      '${lot.round}:${lot.player.categoryCode.toUpperCase()}';
+
+  Future<void> _handleLotCategorySync(
+    LotViewModel lot, {
+    required bool triggerCooldown,
+  }) async {
+    final key = _poolKeyFor(lot);
+    if (_loadedPoolKey == key) return;
+
+    _loadedPoolKey = key;
+    _lotsClosedInCategory = 0;
+
+    if (triggerCooldown) {
+      _startCategoryCooldown(lot.player.categoryCode);
+    }
+
+    await _fetchPool(
+      round: lot.round,
+      categoryCode: lot.player.categoryCode,
+    );
+  }
+
+  void _startCategoryCooldown(String nextCategoryCode) {
+    _cooldownTimer?.cancel();
+    _tick?.cancel();
+
+    final isCreator = _snapshot?.isCreator ?? false;
+    if (isCreator && !_isPaused) {
+      _pausedForCooldown = true;
+      _ws.pauseAuction();
+    } else {
+      _pausedForCooldown = false;
+    }
+
+    setState(() {
+      _categoryCooldownSeconds = 30;
+      _nextCooldownCategory = nextCategoryCode;
+    });
+    _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_categoryCooldownSeconds <= 1) {
+        timer.cancel();
+        final shouldResume =
+            _pausedForCooldown && (_snapshot?.isCreator ?? false);
+        _pausedForCooldown = false;
+        setState(() {
+          _categoryCooldownSeconds = 0;
+          _nextCooldownCategory = null;
+        });
+        if (shouldResume) {
+          _ws.resumeAuction();
+        } else if (!_isPaused) {
+          _syncTimer(_lot?.endsAt);
+        }
+      } else {
+        setState(() => _categoryCooldownSeconds--);
+      }
+    });
+  }
+
+  Future<void> _fetchPool({int? round, String? categoryCode}) async {
+    final roomId = _roomId;
+    if (roomId == null || _loadingPool) return;
+    setState(() => _loadingPool = true);
+    try {
+      final pool = await ServiceLocator.roomRepository.getPool(
+        roomId,
+        round: round,
+        categoryCode: categoryCode,
+      );
+      if (mounted) {
+        setState(() => _pool = pool);
+      }
+    } catch (_) {
+      // Non-fatal: keep existing pool snapshot.
+    } finally {
+      if (mounted) setState(() => _loadingPool = false);
+    }
+  }
+
+  void _patchPoolOnLotClosed(Map<String, dynamic> event) {
+    final current = _pool;
+    if (current == null) return;
+    final closedLotId = (event['lotId'] as num?)?.toInt();
+    if (closedLotId == null) return;
+    final status = event['status']?.toString().toUpperCase() ?? '';
+    final isSold = status == 'SOLD';
+    final isUnsold = status == 'UNSOLD';
+    if (!isSold && !isUnsold) return;
+
+    var changed = false;
+    final updatedPlayers = current.players.map((p) {
+      if (p.lotId != closedLotId || p.status.toUpperCase() == status) {
+        return p;
+      }
+      changed = true;
+      return p.copyWith(
+        status: status,
+        price: isSold ? (event['price'] as num?)?.toInt() : p.price,
+        leaderId: isSold ? (event['winnerMemberId'] as num?)?.toInt() : null,
+        leaderTeamName: isSold ? event['winnerTeamName']?.toString() : null,
+      );
+    }).toList();
+
+    if (!changed) return;
+    final soldCount =
+        updatedPlayers.where((p) => p.status.toUpperCase() == 'SOLD').length;
+    final unsoldCount =
+        updatedPlayers.where((p) => p.status.toUpperCase() == 'UNSOLD').length;
+    final remainingCount = (updatedPlayers.length - soldCount - unsoldCount)
+        .clamp(0, updatedPlayers.length);
+
+    _pool = current.copyWith(
+      soldCount: soldCount,
+      unsoldCount: unsoldCount,
+      remainingCount: remainingCount,
+      players: updatedPlayers,
+    );
+  }
+
+  void _openPoolSheet() {
+    final activeLot = _lot;
+    if (_pool == null && activeLot != null) {
+      unawaited(
+        _fetchPool(
+          round: activeLot.round,
+          categoryCode: activeLot.player.categoryCode,
+        ),
+      );
+    }
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          return PoolBottomSheet(
+            pool: _pool,
+            loading: _loadingPool,
+            onRefresh: () async {
+              final lot = _lot;
+              await _fetchPool(
+                round: lot?.round,
+                categoryCode: lot?.player.categoryCode,
+              );
+              if (ctx.mounted) setSheetState(() {});
+            },
+          );
+        },
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _tick?.cancel();
+    _cooldownTimer?.cancel();
     _sub?.cancel();
     _ws.dispose();
     super.dispose();
@@ -267,6 +464,7 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
     final squadSize = snap?.squadSize ?? 11;
     final myBalance = me?.balance ?? 0;
     final mySquadCount = me?.squadCount ?? 0;
+    final isSquadComplete = squadSize > 0 && mySquadCount >= squadSize;
 
     return Scaffold(
       backgroundColor: t.background,
@@ -303,8 +501,50 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
               ),
             ),
             Expanded(
-              child: lot == null
+              child: _inCooldown
                   ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: GyCard(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 24,
+                            vertical: 32,
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              CountdownRing(
+                                secondsLeft: _categoryCooldownSeconds,
+                                totalSeconds: 30,
+                                size: 96,
+                              ),
+                              const SizedBox(height: 18),
+                              Text(
+                                'Next Category: CAT ${_nextCooldownCategory ?? ''}',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                  color: t.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                'Bidding is paused for a 30-second break while the next pool loads.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  height: 1.4,
+                                  color: t.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    )
+                  : lot == null
+                      ? Center(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -431,7 +671,9 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
                                           ),
                                         ),
                                         const SizedBox(height: 8),
-                                        Row(
+                                        Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
                                           children: [
                                             Text(
                                               'Base ₹${lot.player.basePrice}',
@@ -440,9 +682,9 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
                                                 color: t.textSecondary,
                                               ),
                                             ),
-                                            const SizedBox(width: 10),
+                                            const SizedBox(height: 10),
                                             Text(
-                                              '+₹${lot.player.increment} min step',
+                                              '+₹${lot.effectiveIncrement} min step',
                                               style: TextStyle(
                                                 fontSize: 12.5,
                                                 fontWeight: FontWeight.w600,
@@ -491,6 +733,31 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
                                               letterSpacing: 0.6,
                                             ),
                                           ),
+                                          if (lot.currentBid != null)
+                                            Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.end,
+                                              children: [
+                                                Text(
+                                                  lot.leaderTeamName ??
+                                                      'Leader',
+                                                  style: TextStyle(
+                                                    fontSize: 14,
+                                                    fontWeight:
+                                                        FontWeight.w800,
+                                                    color: t.textPrimary,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 6),
+                                                if (isLeading)
+                                                  PillTag(
+                                                    label:
+                                                        'You are leading',
+                                                    background: t.primary,
+                                                    foreground: t.onPrimary,
+                                                  ),
+                                              ],
+                                            ),
                                           const SizedBox(height: 2),
                                           GyAnimatedCounter(
                                             value: lot.currentBid ??
@@ -507,28 +774,6 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
                                         ],
                                       ),
                                     ),
-                                    if (lot.currentBid != null)
-                                      Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.end,
-                                        children: [
-                                          Text(
-                                            lot.leaderTeamName ?? 'Leader',
-                                            style: TextStyle(
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w800,
-                                              color: t.textPrimary,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 6),
-                                          if (isLeading)
-                                            PillTag(
-                                              label: 'You are leading',
-                                              background: t.primary,
-                                              foreground: t.onPrimary,
-                                            ),
-                                        ],
-                                      ),
                                   ],
                                 ),
                               ),
@@ -606,6 +851,44 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (_categoryCooldownSeconds > 0 &&
+                      _nextCooldownCategory != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: t.catS.background,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              FlowbiteOutlineIcons.clock,
+                              size: 15,
+                              color: t.catS.foreground,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Next pool: CAT $_nextCooldownCategory • cooldown ${_categoryCooldownSeconds}s',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: t.catS.foreground,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   Row(
                     children: [
                       Expanded(
@@ -622,16 +905,14 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: _QuickActionChip(
-                          icon: FlowbiteOutlineIcons.chart,
-                          label: 'Standings',
-                          onTap: () => Navigator.pushNamed(
-                            context,
-                            '/leaderboard',
-                            arguments: _roomId,
-                          ),
+                          icon: FlowbiteOutlineIcons.list,
+                          label: _pool != null && _pool!.categoryCode.isNotEmpty
+                              ? 'Pool (${_pool!.categoryCode})'
+                              : 'Pool',
+                          onTap: _openPoolSheet,
                         ),
                       ),
-                      if (isCreator) ...[
+                      if (isCreator && !_inCooldown) ...[
                         const SizedBox(width: 8),
                         Expanded(
                           child: _QuickActionChip(
@@ -647,7 +928,7 @@ class _LiveAuctionScreenState extends State<LiveAuctionScreen> {
                       ],
                     ],
                   ),
-                  if (lot != null) ...[
+                  if (lot != null && !isSquadComplete && !_inCooldown) ...[
                     const SizedBox(height: 10),
                     Row(
                       children: [

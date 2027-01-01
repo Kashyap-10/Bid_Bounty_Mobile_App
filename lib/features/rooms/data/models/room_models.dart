@@ -398,6 +398,7 @@ class LotViewModel {
     this.currentBid,
     this.price,
     this.endsAt,
+    this.increment,
     this.nextMinimumBid,
     this.skippedMemberIds = const [],
     this.leaderTeamName,
@@ -413,20 +414,24 @@ class LotViewModel {
   final int? currentBid;
   final int? price;
   final DateTime? endsAt;
+  final int? increment;
   final int? nextMinimumBid;
   final List<int> skippedMemberIds;
   final String? leaderTeamName;
+
+  int get effectiveIncrement => increment ?? player.increment;
 
   int get effectiveNextBid =>
       nextMinimumBid ??
       (currentBid == null
           ? player.basePrice
-          : currentBid! + player.increment);
+          : currentBid! + effectiveIncrement);
 
   LotViewModel copyWith({
     int? leaderId,
     int? currentBid,
     DateTime? endsAt,
+    int? increment,
     int? nextMinimumBid,
     List<int>? skippedMemberIds,
     String? leaderTeamName,
@@ -442,6 +447,7 @@ class LotViewModel {
       currentBid: currentBid ?? this.currentBid,
       price: price,
       endsAt: endsAt ?? this.endsAt,
+      increment: increment ?? this.increment,
       nextMinimumBid: nextMinimumBid ?? this.nextMinimumBid,
       skippedMemberIds: skippedMemberIds ?? this.skippedMemberIds,
       leaderTeamName: leaderTeamName ?? this.leaderTeamName,
@@ -465,6 +471,7 @@ class LotViewModel {
       endsAt: json['endsAt'] is String
           ? DateTime.tryParse(json['endsAt'] as String)
           : null,
+      increment: (json['increment'] as num?)?.toInt(),
       nextMinimumBid: (json['nextMinimumBid'] as num?)?.toInt(),
       skippedMemberIds: rawSkipped
           .whereType<num>()
@@ -472,6 +479,154 @@ class LotViewModel {
           .toList(),
       leaderTeamName: json['leaderTeamName']?.toString() ??
           json['teamName']?.toString(),
+    );
+  }
+}
+
+class PoolPlayerModel {
+  const PoolPlayerModel({
+    required this.lotId,
+    required this.playerId,
+    required this.position,
+    required this.name,
+    required this.realTeam,
+    required this.role,
+    required this.categoryCode,
+    required this.basePrice,
+    required this.increment,
+    required this.status,
+    this.photoUrl,
+    this.currentBid,
+    this.price,
+    this.leaderId,
+    this.leaderTeamName,
+  });
+
+  final int lotId;
+  final int playerId;
+  final int position;
+  final String name;
+  final String realTeam;
+  final String role;
+  final String categoryCode;
+  final int basePrice;
+  final int increment;
+  final String status;
+  final String? photoUrl;
+  final int? currentBid;
+  final int? price;
+  final int? leaderId;
+  final String? leaderTeamName;
+
+  PoolPlayerModel copyWith({
+    String? status,
+    int? currentBid,
+    int? price,
+    int? leaderId,
+    String? leaderTeamName,
+  }) {
+    return PoolPlayerModel(
+      lotId: lotId,
+      playerId: playerId,
+      position: position,
+      name: name,
+      realTeam: realTeam,
+      role: role,
+      categoryCode: categoryCode,
+      basePrice: basePrice,
+      increment: increment,
+      status: status ?? this.status,
+      photoUrl: photoUrl,
+      currentBid: currentBid ?? this.currentBid,
+      price: price ?? this.price,
+      leaderId: leaderId ?? this.leaderId,
+      leaderTeamName: leaderTeamName ?? this.leaderTeamName,
+    );
+  }
+
+  factory PoolPlayerModel.fromJson(Map<String, dynamic> json) {
+    return PoolPlayerModel(
+      lotId: (json['lotId'] as num?)?.toInt() ?? 0,
+      playerId: (json['playerId'] as num?)?.toInt() ?? 0,
+      position: (json['position'] as num?)?.toInt() ?? 0,
+      name: json['name']?.toString() ?? '',
+      realTeam: json['realTeam']?.toString() ?? '',
+      role: json['role']?.toString() ?? '',
+      categoryCode: json['categoryCode']?.toString() ?? '',
+      basePrice: (json['basePrice'] as num?)?.toInt() ?? 0,
+      increment: (json['increment'] as num?)?.toInt() ?? 1,
+      status: json['status']?.toString() ?? 'PENDING',
+      photoUrl: json['photoUrl']?.toString(),
+      currentBid: (json['currentBid'] as num?)?.toInt(),
+      price: (json['price'] as num?)?.toInt(),
+      leaderId: (json['leaderId'] as num?)?.toInt(),
+      leaderTeamName: json['leaderTeamName']?.toString(),
+    );
+  }
+}
+
+class RoomPoolModel {
+  const RoomPoolModel({
+    required this.roomId,
+    required this.roomStatus,
+    required this.round,
+    required this.categoryCode,
+    required this.totalPlayers,
+    required this.soldCount,
+    required this.unsoldCount,
+    required this.remainingCount,
+    required this.players,
+    this.currentLotId,
+  });
+
+  final int roomId;
+  final String roomStatus;
+  final int round;
+  final String categoryCode;
+  final int? currentLotId;
+  final int totalPlayers;
+  final int soldCount;
+  final int unsoldCount;
+  final int remainingCount;
+  final List<PoolPlayerModel> players;
+
+  RoomPoolModel copyWith({
+    int? currentLotId,
+    int? soldCount,
+    int? unsoldCount,
+    int? remainingCount,
+    List<PoolPlayerModel>? players,
+  }) {
+    return RoomPoolModel(
+      roomId: roomId,
+      roomStatus: roomStatus,
+      round: round,
+      categoryCode: categoryCode,
+      currentLotId: currentLotId ?? this.currentLotId,
+      totalPlayers: totalPlayers,
+      soldCount: soldCount ?? this.soldCount,
+      unsoldCount: unsoldCount ?? this.unsoldCount,
+      remainingCount: remainingCount ?? this.remainingCount,
+      players: players ?? this.players,
+    );
+  }
+
+  factory RoomPoolModel.fromJson(Map<String, dynamic> json) {
+    final rawPlayers = json['players'] as List<dynamic>? ?? const [];
+    return RoomPoolModel(
+      roomId: (json['roomId'] as num?)?.toInt() ?? 0,
+      roomStatus: json['roomStatus']?.toString() ?? 'LOBBY',
+      round: (json['round'] as num?)?.toInt() ?? 1,
+      categoryCode: json['categoryCode']?.toString() ?? '',
+      currentLotId: (json['currentLotId'] as num?)?.toInt(),
+      totalPlayers: (json['totalPlayers'] as num?)?.toInt() ?? 0,
+      soldCount: (json['soldCount'] as num?)?.toInt() ?? 0,
+      unsoldCount: (json['unsoldCount'] as num?)?.toInt() ?? 0,
+      remainingCount: (json['remainingCount'] as num?)?.toInt() ?? 0,
+      players: rawPlayers
+          .whereType<Map>()
+          .map((e) => PoolPlayerModel.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
     );
   }
 }

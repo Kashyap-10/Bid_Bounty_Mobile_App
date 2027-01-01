@@ -26,7 +26,8 @@ class ApiEndpoints {
   static String removeRoomMember(int roomId, int memberId) =>
       '/api/v1/rooms/$roomId/members/$memberId';
 
-  // Squads, standings & match detail
+  // Pool, squads, standings & match detail
+  static String roomPool(int roomId) => '/api/v1/rooms/$roomId/pool';
   static String roomSquads(int roomId) => '/api/v1/rooms/$roomId/squads';
   static String roomStandings(int roomId) => '/api/v1/rooms/$roomId/standings';
   static String roomMatchDetail(int roomId, int matchId) =>
