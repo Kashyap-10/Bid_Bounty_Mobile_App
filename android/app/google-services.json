@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "608647310851",
+    "project_id": "bid-bounty",
+    "storage_bucket": "bid-bounty.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:608647310851:android:f7d05cc69898428e906836",
+        "android_client_info": {
+          "package_name": "com.example.friends_auction_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB8JN8wiOvUINkdVZ1IGJ4L5itc-jHlCuE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
